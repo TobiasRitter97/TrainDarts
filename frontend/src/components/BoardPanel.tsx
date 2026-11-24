@@ -1,13 +1,10 @@
-import { Settings } from "lucide-react";
 import { BoardStatus } from "../board/autodartsAdapter";
 import { Segment } from "../engine/scoring";
 import { MM_PER_COORD_UNIT } from "../engine/families/grouping";
-import { ActionIconButton } from "./ActionIconButton";
 import "./BoardPanel.css";
 
 type Props = {
   boardStatus: BoardStatus;
-  onOpenSettings: () => void;
   // Die Scheibe ist direkt anklickbar (Tobias-Anforderung 16.09.2026):
   // ohne ausgewaehlten Dart landet ein Tipp im naechsten freien Feld der
   // Aufnahme, mit ausgewaehltem Dart setzt er dessen Wert. "armedLabel"
@@ -63,9 +60,12 @@ function sectorPath(rIn: number, rOut: number, a0: number, a1: number): string {
 // DartboardPicker.tsx - dort haengt die Geometrie eng mit der
 // interaktiven Zeigen/Bestaetigen-Logik (Pointer-Events, Lupe) zusammen,
 // die hier nicht gebraucht wird.
+// Seit 24.11.2026 nur noch die Scheibe selbst: Verbindungsstatus und
+// Einstellungen stehen in der Spielleiste oben (GameBoardStatus), Undo
+// unten in der Aktionsleiste. Das Leuchten der Scheibe zeigt weiterhin,
+// dass das Board live ist.
 export function BoardPanel({
   boardStatus,
-  onOpenSettings,
   liveThrows,
   armedLabel = null,
   interactive = false,
@@ -82,20 +82,6 @@ export function BoardPanel({
   return (
     <div className="board-panel">
       <div className={`board-panel-stage ${live ? "live" : ""}`}>
-        <span className={`board-panel-live-badge ${live ? "live" : ""}`}>
-          <span className="board-panel-live-dot" />
-          {live ? "LIVE" : boardStatus === "reconnecting" ? "CONNECTING" : "OFFLINE"}
-        </span>
-
-        {/* 24.11.2026 aufgeraeumt (mehr Platz fuer die Scheibe): Undo gibt
-            es unten in der Aktionsleiste, der Kamera-Knopf war nur ein
-            deaktivierter Platzhalter, die Statuszeile "Board Connected"
-            sagte dasselbe wie LIVE/OFFLINE. Uebrig bleibt das Zahnrad -
-            klein in der Ecke, wo es die runde Scheibe nicht verdeckt. */}
-        <div className="board-panel-settings">
-          <ActionIconButton icon={Settings} label="Settings" onClick={onOpenSettings} />
-        </div>
-
         <svg className={`board-panel-svg ${clickable ? "clickable" : ""} ${armed ? "armed" : ""}`} viewBox="0 0 400 400">
           {/* Alles ausserhalb des Doppelrings zaehlt als Fehlwurf. */}
           <circle

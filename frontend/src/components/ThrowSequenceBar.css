@@ -2,10 +2,6 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr) auto;
   gap: var(--sp-3);
-  padding: var(--sp-4);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
 }
 
 .throw-slot {
@@ -13,56 +9,88 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-2);
-  min-height: 88px;
+  gap: var(--sp-1);
+  min-height: 112px;
+  padding: var(--sp-2) var(--sp-3);
   background: var(--c-surface-raised);
-  border: 1px solid var(--c-border);
+  border: 2px solid var(--c-border);
   border-radius: var(--radius-md);
   font-family: inherit;
+  color: var(--c-text);
   cursor: pointer;
-  padding: 0 var(--sp-4);
 }
 
 .throw-slot:disabled {
   cursor: default;
 }
 
+/* Der Dart, der als naechstes geworfen wird: deutlich hervorgehoben. */
+.throw-slot.next {
+  border-color: var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface-raised));
+}
+
+/* Noch nicht dran: Ziel sichtbar, aber zurueckgenommen. */
+.throw-slot.empty {
+  background: transparent;
+  border-style: dashed;
+}
+
 .throw-slot-total {
   cursor: default;
-  min-width: 96px;
+  min-width: 104px;
   border-color: var(--c-brand);
+  background: transparent;
 }
 
 .throw-slot-label {
   font-size: var(--fs-xs);
   font-weight: var(--fw-strong);
-  color: var(--c-text-muted);
   letter-spacing: 0.1em;
+  color: var(--c-text-muted);
 }
 
 /* Groesser als --fs-lg: die Darts der laufenden Aufnahme sind die
    wichtigste Anzeige und muessen aus mehreren Metern lesbar sein
    (Tobias 24.11.2026). */
 .throw-slot-value {
-  font-size: clamp(32px, 4.2vw, 64px);
-  line-height: 1;
+  font-size: clamp(34px, 4.4vw, 68px);
   font-weight: var(--fw-display);
+  line-height: 1;
 }
 
 .throw-slot-value.filled {
   color: var(--c-brand);
 }
 
+.throw-slot-value.aim {
+  color: var(--c-accent-strong);
+}
+
+.throw-slot.empty .throw-slot-value.aim {
+  color: var(--c-text-muted);
+}
+
 .throw-slot-value.empty {
   color: var(--c-text-faint);
 }
 
-.throw-slot-value.addable {
-  color: var(--c-accent);
+.throw-slot-hint {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.1em;
+  color: var(--c-text-muted);
 }
 
 @media (max-width: 720px) {
   .throw-sequence-bar {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .throw-slot-total {
+    grid-column: 1 / -1;
+    min-height: 0;
+    flex-direction: row;
+    gap: var(--sp-3);
   }
 }

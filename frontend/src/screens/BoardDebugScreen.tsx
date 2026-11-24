@@ -4,7 +4,6 @@ import { LiveThrow, useAutodartsBoard } from "../board/useAutodartsBoard";
 import { ThrowSequenceBar } from "../components/ThrowSequenceBar";
 import { dartLabelValue } from "../dartLabel";
 import { getStoredPiIp, normalizeHost } from "../piConnection";
-import "../components/VisitLogList.css";
 import "./BoardDebugScreen.css";
 
 type Props = {

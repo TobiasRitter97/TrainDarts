@@ -1,45 +1,66 @@
+/* Spielbildschirm - Redesign 24.11.2026 (Tobias: "nur die wichtigsten
+   Sachen, mehr nicht - klar, intuitiv, ohne Scrollen"). Aufbau siehe
+   GameScreenView.tsx. */
 .game-screen {
   max-width: 1400px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
 }
 
-/* ---------- Top bar ---------- */
-.game-screen-topbar {
+/* Im Spiel ersetzt die schmale Spielleiste die App-Kopfzeile - die
+   Navigation, Profil und Board-Steuerung lenken waehrend des Wurfs nur
+   ab (Board-Status + "Start" stehen in der Spielleiste). */
+.app-shell:has(.game-screen) > .app-header {
+  display: none;
+}
+
+/* ---------- Spielleiste ---------- */
+.game-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--c-border);
+  gap: var(--sp-3);
 }
 
-.back-to-hub-link {
+.game-bar-back {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  min-height: 44px;
-  padding: 0 var(--sp-3);
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-strong);
-  color: var(--c-text-muted);
-  background: none;
-  border: none;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
   cursor: pointer;
 }
 
-.back-to-hub-link:hover {
-  color: var(--c-text);
+.game-bar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
 }
 
-.game-screen-title {
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-strong);
-  letter-spacing: 0.04em;
-  text-align: right;
-  line-height: 1.1;
+.game-bar-name {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-display);
+}
+
+.game-bar-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.game-bar-meta .game-progress {
+  font-size: inherit;
 }
 
 /* ---------- Scoreboard ---------- */
@@ -84,11 +105,12 @@
   font-size: var(--fs-lg);
 }
 
-/* ---------- Two-column body ---------- */
+
+/* ---------- Zwei Spalten ---------- */
 .game-screen-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
-  gap: var(--sp-5);
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr);
+  gap: var(--sp-4);
   align-items: start;
 }
 
@@ -101,120 +123,67 @@
 .game-screen-left {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
 }
 
 .game-screen-right {
-  position: sticky;
-  top: var(--sp-5);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
 }
 
-/* ---------- Info panel (links) ---------- */
-.active-player-status {
-  font-size: var(--fs-sm);
-  color: var(--c-text-muted);
-  letter-spacing: 0.1em;
-  font-weight: var(--fw-strong);
+/* ---------- Die Aufnahme ---------- */
+.panel.turn-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
 }
 
-.active-player-status.pending {
-  color: var(--c-accent-strong);
-}
-
-.target-label {
-  font-size: var(--fs-sm);
-  color: var(--c-text-muted);
-  letter-spacing: 0.1em;
-}
-
-.attempt-info-label {
-  font-size: var(--fs-sm);
-  color: var(--c-accent);
-  letter-spacing: 0.1em;
-  font-weight: var(--fw-strong);
-  margin-top: var(--sp-3);
-}
-
-.jdc-phase-label {
-  font-size: var(--fs-sm);
-  color: var(--c-accent-strong);
-  letter-spacing: 0.08em;
-  margin-top: var(--sp-2);
-}
-
-.waiting-for-turn-label {
-  font-size: var(--fs-sm);
-  color: var(--c-text-faint);
-  letter-spacing: 0.05em;
-  margin-top: var(--sp-1);
-}
-
-.game-info-player-row {
+.turn-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
+  min-height: 40px;
 }
 
-.game-info-panel > .score-display {
-  margin-top: var(--sp-4);
-}
-
-.game-info-panel > .checkout-route {
-  margin-top: var(--sp-4);
-}
-
-.segment-info {
-  margin-top: var(--sp-4);
-}
-
-.segment-info-row {
-  display: flex;
-  gap: var(--sp-6);
-}
-
-.segment-info-item {
-  display: flex;
-  flex-direction: column;
-}
-
-.segment-info-value {
-  font-size: var(--fs-lg);
+.turn-context {
+  font-size: var(--fs-md);
   font-weight: var(--fw-display);
-  color: var(--c-brand);
-  line-height: 1.1;
+  color: var(--c-accent-strong);
+  white-space: nowrap;
 }
 
-.segment-info-label {
-  font-size: var(--fs-xs);
-  color: var(--c-text-muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.turn-context.pending {
+  color: var(--c-text);
 }
 
-.segment-info-next {
-  margin-top: var(--sp-3);
+.turn-hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-strong);
+  color: var(--c-accent-strong);
+}
+
+.turn-info {
+  margin: 0;
   font-size: var(--fs-sm);
   color: var(--c-text-muted);
 }
 
-.open-numbers {
-  margin-top: var(--sp-4);
-}
-
-.grouping-info {
-  margin-top: var(--sp-4);
-  max-width: 320px;
-}
-
-.open-numbers-list {
+.turn-open-numbers {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
+}
+
+.turn-info-label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
 }
 
 .open-number-chip {
@@ -231,81 +200,83 @@
   font-weight: var(--fw-strong);
 }
 
-.game-screen-title .game-progress {
-  margin-top: 2px;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-strong);
-  text-align: right;
-}
 
-/* ---------- Tabs panel ---------- */
-.game-tabs-row {
-  display: flex;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--c-border);
-}
-
-.game-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 44px;
-  padding: 0 var(--sp-2);
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-strong);
-  color: var(--c-text-muted);
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  margin-bottom: -1px;
-}
-
-.game-tab:hover {
-  color: var(--c-text);
-}
-
-.game-tab.active {
-  color: var(--c-brand);
-  border-bottom-color: var(--c-brand);
-}
-
-.game-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: var(--sp-3);
-}
-
-/* ---------- Progress ---------- */
 .game-progress {
-  text-align: center;
   font-size: var(--fs-sm);
   color: var(--c-text-muted);
   letter-spacing: 0.08em;
 }
 
-/* ---------- Actions ---------- */
+/* ---------- Letzte Aufnahme (eine Zeile) ---------- */
+.last-visit {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-2);
+}
+
+.last-visit-label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.last-visit-player {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-strong);
+  color: var(--c-text-muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last-visit-throws {
+  display: flex;
+  gap: var(--sp-2);
+  flex: 1;
+}
+
+.last-visit-chip {
+  font-family: inherit;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-strong);
+  cursor: pointer;
+}
+
+.last-visit-chip:disabled {
+  cursor: default;
+}
+
+.last-visit-total {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-display);
+  color: var(--c-brand);
+}
+
+/* ---------- Aktionen: nur Undo und Next ---------- */
 .game-actions {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr 2fr;
   gap: var(--sp-3);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--c-border);
-  /* Im Hochformat (gestapeltes Layout) bleiben Undo/Confirm am unteren
+  padding-top: var(--sp-3);
+  /* Im Hochformat (gestapeltes Layout) bleiben Undo/Next am unteren
      Rand stehen, statt erst nach der Scheibe zu erscheinen. */
   position: sticky;
   bottom: 0;
   z-index: 5;
   padding-bottom: var(--sp-3);
   background: var(--c-bg);
-}
-
-@media (max-width: 640px) {
-  .game-actions {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .action-btn {
@@ -323,10 +294,6 @@
 .action-btn:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.action-btn-menu {
-  background: var(--c-surface-raised);
 }
 
 .action-btn-confirm {
@@ -485,35 +452,14 @@
   color: var(--c-brand);
 }
 
-.game-screen-subtitle {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-regular);
-  letter-spacing: 0.04em;
-  color: var(--c-text-muted);
-  text-align: right;
-}
 
-/* Breit, aber flach (z.B. 1280x600): kein Ein-Bildschirm-Layout, die
-   rechte Spalte (Info + Scheibe) ist dann hoeher als der Bildschirm und
-   darf nicht "kleben" - sonst waere ihr unterer Teil unerreichbar. */
-@media (min-width: 981px) and (max-height: 619px) {
-  .game-screen-right {
-    position: static;
-  }
-}
-
-/* ---------- Ein-Bildschirm-Layout fuer Tablet/TV im Querformat ----------
-   24.11.2026 (Tobias: "Aufnahmen sind das Wichtigste und sollten ohne
-   gross zu scrollen verfuegbar sein"). Ab 981px Breite und genug Hoehe
-   fuellt der Spielbildschirm genau den Bildschirm: links Scoreboard,
-   aktuelle Aufnahme, Info und Visit Log, rechts die Scheibe, die sich
-   an die verbleibende Hoehe anpasst; die Aktionsknoepfe stehen immer
-   unten. Reicht die Hoehe nicht (z.B. sehr hohes Info-Panel), scrollt
-   nur die linke Spalte - Scheibe und Knoepfe bleiben stehen. Darunter
-   (Hochformat/Handy) bleibt es beim normalen, scrollbaren Stapel. */
-@media (min-width: 981px) and (min-height: 620px) {
+/* ---------- Ein Bildschirm ohne Scrollen (Tablet/TV) ----------
+   Ab 600x600 fuellt der Spielbildschirm genau den Bildschirm; Undo/Next
+   stehen unten. Quer (ab 981px): links Scoreboard, Aufnahme und letzte
+   Aufnahme, rechts die Scheibe. Hochkant: dasselbe untereinander, die
+   Scheibe nimmt die restliche Hoehe. Nur auf dem Handy (<600px) bleibt
+   es beim scrollbaren Stapel. */
+@media (min-width: 600px) and (min-height: 600px) {
   .app-shell:has(.game-screen) {
     height: 100dvh;
   }
@@ -523,23 +469,55 @@
     display: flex;
     flex-direction: column;
     padding-top: var(--sp-4);
-    padding-bottom: var(--sp-4);
+    padding-bottom: var(--sp-3);
   }
 
   .game-screen {
     flex: 1;
     min-height: 0;
     width: 100%;
-    gap: var(--sp-3);
+    /* Auf dem TV die Breite nutzen statt schmaler Mittelspalte. */
+    max-width: 1800px;
   }
 
-  .game-screen-topbar {
-    padding-bottom: var(--sp-1);
+  .game-screen-body {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
   }
 
-  /* Scoreboard etwas flacher - die Restpunkte bleiben gross. Bis zu 4
-     Spieler passen nebeneinander in die linke Spalte (sonst schob eine
-     zweite Kachelreihe das Visit Log aus dem Bild). */
+  .game-screen-left,
+  .game-screen-right {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-border-strong) transparent;
+  }
+
+  /* Die Aufnahme bekommt den Platz, den sie braucht - mittig in der
+     verbleibenden Hoehe statt oben angeklebt mit Leerraum darunter. */
+  .panel.turn-panel {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+
+  /* Die Dart-Felder nutzen die freie Hoehe - sie sind das Wichtigste. */
+  .turn-panel .throw-sequence-bar {
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: max(220px, 30vh);
+  }
+
+  .turn-panel .throw-slot-value {
+    font-size: clamp(40px, 5.2vw, 112px);
+  }
+
+  .game-screen-right > .board-panel {
+    flex: 1 1 0;
+    min-height: 260px;
+  }
+
+  /* Bis zu 4 Spieler nebeneinander, Restpunkte bleiben gross. */
   .player-scoreboard {
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
     gap: var(--sp-3);
@@ -550,89 +528,38 @@
   }
 
   .scoreboard-score {
-    font-size: clamp(40px, 4.6vw, 64px);
+    font-size: clamp(44px, 5vw, 112px);
     line-height: 1.05;
   }
 
-  /* .panel (shared.css) wird NACH dieser Datei geladen - daher die
-     doppelte Klasse, damit die engeren Abstaende auch greifen. */
-  .panel.game-info-panel {
-    padding: var(--sp-4);
+  .game-actions {
+    padding-bottom: 0;
   }
+}
 
-  .panel.game-tabs-panel {
-    padding: var(--sp-2) var(--sp-4);
-  }
-
-  .game-tabs-row {
-    margin-bottom: 0;
-  }
-
-  .throw-sequence-bar {
-    padding: var(--sp-3);
-  }
-
-  .visit-log-list {
-    gap: 0;
-  }
-
-  .visit-log-row {
-    padding: var(--sp-1) 0;
-  }
-
-  /* Spielname kleiner - aus der Distanz zaehlen Score und Darts. */
-  .game-screen-title {
-    font-size: var(--fs-md);
-  }
-
+/* Quer: mehr Breite fuer Score und Aufnahme, die Scheibe passt sich an. */
+@media (min-width: 981px) and (min-height: 600px) {
   .game-screen-body {
-    flex: 1;
-    min-height: 0;
-    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
-    gap: var(--sp-4);
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  }
+}
+
+/* Hochkant (Tablet): die Scheibe bekommt die restliche Hoehe unter der
+   Aufnahme, die linke Spalte waechst nicht mehr mit. */
+@media (min-width: 600px) and (max-width: 980px) and (min-height: 600px) {
+  .game-screen-body {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .game-screen-left {
-    min-height: 0;
-    overflow-y: auto;
-    gap: var(--sp-3);
+    overflow: visible;
   }
 
-  /* Falls eine Spalte doch scrollen muss: dezente, dunkle Leiste statt
-     der hellen System-Scrollbar. */
-  .game-screen-left,
-  .game-screen-right {
-    scrollbar-width: thin;
-    scrollbar-color: var(--c-border-strong) transparent;
+  .panel.turn-panel {
+    flex: 0 0 auto;
   }
 
-  .throw-slot {
-    min-height: 72px;
-  }
-
-  /* Das Visit Log fuellt den Rest der Spalte statt darunter zu haengen. */
-  .game-tabs-panel {
-    flex: 1 0 auto;
-  }
-
-  .game-screen-right {
-    position: static;
-    min-height: 0;
-    overflow-y: auto;
-    gap: var(--sp-4);
-  }
-
-  /* Die Scheibe nimmt die Hoehe, die unter Status/Ziel uebrig bleibt -
-     aber nie weniger als 280px (dann scrollt die rechte Spalte). */
-  .game-screen-right > .board-panel {
-    flex: 1 1 0;
-    height: auto;
-    min-height: 280px;
-  }
-
-  .game-actions {
-    padding-top: var(--sp-3);
-    padding-bottom: 0;
+  .turn-panel .throw-sequence-bar {
+    flex: 0 0 auto;
   }
 }

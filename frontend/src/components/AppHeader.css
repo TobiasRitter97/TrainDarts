@@ -243,13 +243,3 @@
     padding: 0 var(--sp-3);
   }
 }
-
-/* Fokus-Modus im Spiel (24.11.2026): waehrend eines laufenden Spiels
-   ist die Hauptnavigation ausgeblendet. Mit verbundenem Board (Start/
-   Stop/Reset/Calibration in der Leiste rechts) brach die Kopfzeile sonst
-   auf dem Tablet zweizeilig um und schob das Visit Log aus dem Bild.
-   Zurueck geht es ueber "Back to Game Hub" im Spielbildschirm - der
-   fragt vorher nach, ein Navigationsklick mitten im Spiel tat das nie. */
-.app-shell:has(.game-screen) .app-header-nav {
-  display: none;
-}

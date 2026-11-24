@@ -1,0 +1,68 @@
+.game-board-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Farbe UND Text - der Zustand haengt nie an der Farbe allein. */
+.game-board-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-strong);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.game-board-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--c-text-faint);
+}
+
+.game-board-chip.live .game-board-dot {
+  background: var(--c-brand);
+  box-shadow: 0 0 6px var(--c-brand);
+}
+
+.game-board-chip.paused {
+  color: var(--c-accent-strong);
+  border-color: var(--c-accent);
+}
+
+.game-board-chip.paused .game-board-dot {
+  background: var(--c-accent);
+}
+
+.game-board-chip.offline {
+  color: var(--c-danger-strong);
+  border-color: var(--c-danger);
+}
+
+.game-board-chip.offline .game-board-dot {
+  background: var(--c-danger);
+}
+
+.game-board-action {
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--c-accent);
+  color: #1a1500;
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-strong);
+  cursor: pointer;
+}
+
+.game-board-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

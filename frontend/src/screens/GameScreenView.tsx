@@ -1,30 +1,24 @@
 import { useState } from "react";
-import { ArrowLeft, Crosshair, ListChecks, Percent, Target, Trophy } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { GameDefinition, MatchState, Segment } from "../api";
 import { BoardStatus } from "../board/autodartsAdapter";
 import { PlayerScoreboard } from "../components/PlayerScoreboard";
-import { CheckoutRouteDisplay } from "../components/CheckoutRouteDisplay";
 import { GameProgress } from "../components/GameProgress";
 import { GameActions } from "../components/GameActions";
+import { GameBoardStatus } from "../components/GameBoardStatus";
 import { DartCorrectionModal } from "../components/DartCorrectionModal";
-import { GroupingTrendChart } from "../components/GroupingTrendChart";
 import { PlayerBadge } from "../components/PlayerBadge";
-import { ScoreDisplay } from "../components/ScoreDisplay";
 import { ThrowSequenceBar } from "../components/ThrowSequenceBar";
-import { VisitLogList } from "../components/VisitLogList";
-import { StatCard } from "../components/StatCard";
 import { BoardPanel } from "../components/BoardPanel";
+import { dartLabelValue } from "../dartLabel";
 import { ResultScreen } from "./ResultScreen";
 import "./GameScreen.css";
 
 type CorrectionTarget = { mode: "add" } | { mode: "correct"; throwSeq: number };
-type Tab = "visit-log" | "game-stats";
 
-// Nur diese Familien koennen ueberhaupt einen Checkout-Weg vorschlagen
-// (siehe matchEngine.checkoutSuggestion). Bei allen anderen wird die
-// Zeile gar nicht erst gerendert, statt dauerhaft einen leeren
-// Platzhalter zu zeigen - ein Layout-Sprung ist dort ausgeschlossen,
-// weil nie ein Vorschlag auftauchen kann.
+// Familien, bei denen auf eine Restpunktzahl gecheckt wird - dort kommt
+// das Ziel pro Dart aus dem Checkout-Weg (matchEngine.checkoutSuggestion),
+// bei allen anderen aus dem aktuellen Ziel (match.target).
 const CHECKOUT_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch"]);
 
 export type GameSessionActions = {
@@ -54,31 +48,33 @@ type Props = {
   onExit: () => void;
 };
 
-function pendingLabel(outcome: string | null): string {
-  if (outcome === "bust") return "BUST — CONFIRM";
-  if (outcome === "checkout") return "CHECKOUT! — CONFIRM";
-  if (outcome === "round_done") return "ROUND DONE — CONFIRM";
-  if (outcome === "player_done") return "ALL TARGETS DONE — CONFIRM";
-  return "VISIT DONE — CONFIRM";
+// Kurzer Status der abgeschlossenen Aufnahme (Bust, Checkout ...).
+function pendingStatus(outcome: string | null): string {
+  if (outcome === "bust") return "BUST";
+  if (outcome === "checkout") return "CHECKOUT!";
+  if (outcome === "round_done") return "ROUND DONE";
+  if (outcome === "player_done") return "ALL TARGETS DONE";
+  return "VISIT DONE";
 }
 
-// Redesign 16.09.2026 (Tobias' Referenzbild 2): Spielbildschirm mit
-// prominenter Wurfsequenz-Leiste oben, links ein Info-/Statistik-Panel,
-// rechts ein visueller Board-Bereich. Bestehende Spiellogik/Datenfluss
-// (match-Prop, actions-Prop) unveraendert - reines UI-/Struktur-
-// Redesign, unabhaengig davon, ob der State vom alten Backend (siehe
-// GameScreen.tsx) oder von der neuen lokalen Client-Engine (siehe
-// LocalGameScreen.tsx) kommt. Nach Erreichen des Dart-Caps (oder Bust/
-// Checkout) friert die Anzeige ein, bis Takeout oder der manuelle
-// "Confirm Visit"-Button den State committet. Jeder Dart der aktuellen
-// und der letzten Aufnahmen ist antippbar und korrigierbar.
+// Spielbildschirm, Redesign 24.11.2026 (Tobias: "nur die wichtigsten
+// Sachen, mehr nicht - klar, intuitiv, ohne Scrollen"; Vorbild sind
+// Autodarts/Scolia: grosser Score, drei Darts, sonst wenig):
+//   - schmale Spielleiste: zurueck, Spiel + Runde, Board-Status
+//   - Scoreboard
+//   - die Aufnahme: wer dran ist, worum es geht (Checkout / Ziel) und die
+//     drei Dart-Felder, die VOR dem Wurf zeigen, was geworfen werden soll
+//   - eine Zeile "letzte Aufnahme" (antippbar zum Korrigieren)
+//   - rechts die Scheibe zum Antippen (Tobias-Anforderung 16.09.2026)
+//   - unten nur Undo und Next
+// Spiellogik/Datenfluss (match-Prop, actions-Prop) unveraendert. Nach
+// Erreichen des Dart-Caps (oder Bust/Checkout) friert die Anzeige ein,
+// bis Takeout oder "Next" den State committet.
 export function GameScreenView({ match, game, actions, boardStatus, onOpenSettings, persistsProgress, canAct = true, onExit }: Props) {
   const [correction, setCorrection] = useState<CorrectionTarget | null>(null);
-  const [tab, setTab] = useState<Tab>("visit-log");
 
-  // Zusatzfenster mit Zahlenraster/MISS/BOUNCER - wird nur noch auf
-  // Wunsch geoeffnet ("More options"), der schnelle Weg ist das direkte
-  // Antippen der grossen Scheibe rechts (Tobias-Anforderung 16.09.2026).
+  // Zusatzfenster mit Scheibe/Zahlenraster/MISS/BOUNCER - fuer neue Darts
+  // ist der schnelle Weg das direkte Antippen der Scheibe rechts.
   const [showPicker, setShowPicker] = useState(false);
 
   if (match.finished) {
@@ -92,12 +88,12 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
     if (confirm(message)) onExit();
   }
 
-  const hasFreeSlot = !match.pendingConfirmation && match.currentVisitThrows.length < 3;
+  const thrownCount = match.currentVisitThrows.length;
+  const hasFreeSlot = !match.pendingConfirmation && thrownCount < 3;
 
   // Ein Tipp auf die Scheibe (oder eine Auswahl im Zusatzfenster):
   // ist ein Dart zur Korrektur ausgewaehlt, wird dessen Wert gesetzt -
-  // sonst wandert der Wurf direkt in das naechste freie Feld der
-  // Aufnahme, ohne Umweg ueber "+ DART" (Tobias-Anforderung 16.09.2026).
+  // sonst wandert der Wurf direkt in das naechste freie Feld.
   function applySegment(segment: Segment) {
     if (!canAct) return;
     if (correction && correction.mode === "correct") {
@@ -113,11 +109,54 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
 
   const darts = [match.currentVisitThrows[0] ?? null, match.currentVisitThrows[1] ?? null, match.currentVisitThrows[2] ?? null];
   const activePlayer = match.players.find((p) => p.id === match.activePlayerId);
+  const isCheckoutGame = CHECKOUT_FAMILIES.has(match.engineFamily);
+
+  // Ziel pro noch freiem Dart: bei Checkout-Spielen der Checkout-Weg
+  // fuer die verbleibenden Darts (z.B. T20 · T19 · D12), sonst das
+  // aktuelle Ziel (z.B. D7) - aendert es sich nach einem Treffer, rechnet
+  // die Engine es live neu und die Felder ziehen nach.
+  const aims = darts.map((dart, i) => {
+    if (dart || match.pendingConfirmation) return null;
+    if (isCheckoutGame) return match.checkoutSuggestion?.[i - thrownCount] ?? null;
+    return match.target ?? null;
+  });
+
+  // Worum es in dieser Aufnahme geht - eine kurze Angabe neben dem
+  // Spielernamen.
+  const context = match.pendingConfirmation
+    ? pendingStatus(match.pendingOutcome)
+    : isCheckoutGame && activePlayer?.score !== null && activePlayer?.score !== undefined
+      ? match.checkoutSuggestion
+        ? `Checkout ${activePlayer.score}`
+        : `${activePlayer.score} left`
+      : match.target
+        ? `Target ${match.target}`
+        : null;
+
+  // Zusatzinfos nur dort, wo ein Spiel sie wirklich braucht.
+  const infoParts: string[] = [];
+  if (!canAct) infoParts.push("Not your turn — spectating only");
+  if (match.segmentInfo) {
+    const left = match.segmentInfo.remainingDarts;
+    infoParts.push(
+      left !== null
+        ? `${left} ${left === 1 ? "dart" : "darts"} left for this target`
+        : `${match.segmentInfo.dartsOnTarget} ${match.segmentInfo.dartsOnTarget === 1 ? "dart" : "darts"} on this target`
+    );
+    infoParts.push(`hit rate ${segmentHitRate(activePlayer)}`);
+  }
+  const lastGrouping = activePlayer?.groupingRounds?.[activePlayer.groupingRounds.length - 1];
+  if (lastGrouping) {
+    infoParts.push(lastGrouping.mm !== null ? `Last round ${lastGrouping.mm.toFixed(1)} mm` : "Last round: no valid coordinates");
+  }
+
+  // match.history ist alt -> neu sortiert (Engine: visitHistory.slice(-3)).
+  const lastVisit = match.history[match.history.length - 1] ?? null;
+  const lastVisitPlayer = lastVisit ? match.players.find((p) => p.id === lastVisit.playerId) : null;
 
   // Beschriftung des ausgewaehlten Darts, z.B. "DART 2". Nur beim
-  // KORRIGIEREN relevant - neue Darts landen ohne Auswahl direkt im
-  // naechsten freien Feld. Stammt der Dart aus einer frueheren Aufnahme
-  // (Korrektur ueber das Visit Log), bleibt die Beschriftung allgemein.
+  // KORRIGIEREN relevant. Stammt der Dart aus der letzten Aufnahme,
+  // bleibt die Beschriftung allgemein.
   const armedLabel =
     correction && correction.mode === "correct"
       ? (() => {
@@ -126,33 +165,38 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
         })()
       : null;
 
+  const nextLabel = match.players.length > 1 ? "NEXT PLAYER" : "NEXT VISIT";
+  const confirmLabel = match.pendingConfirmation ? `${pendingStatus(match.pendingOutcome)} — ${nextLabel}` : nextLabel;
+
   return (
     <div className="game-screen">
-      <div className="game-screen-topbar">
-        <button type="button" className="back-to-hub-link" onClick={handleExit}>
-          <ArrowLeft size={18} strokeWidth={2} />
-          Back to Game Hub
+      <div className="game-bar">
+        <button type="button" className="game-bar-back" onClick={handleExit} aria-label="Back to Game Hub">
+          <ArrowLeft size={22} strokeWidth={2.25} />
         </button>
-        <div className="game-screen-title">
-          {game.name}
-          {match.pressureInfo && (
-            <span className="game-screen-subtitle">
-              {match.pressureInfo.dartLimit} darts · ⌀ {match.pressureInfo.targetAverage} ·{" "}
-              {match.pressureInfo.outMode === "master_out" ? "Master Out" : "Double Out"} ·{" "}
-              {match.pressureInfo.gameMode === "strict" ? "Strict" : "Training"}
-            </span>
-          )}
-          {/* Runde/Leg sitzt seit 24.11.2026 hier oben statt unten im
-              Info-Panel - spart dort eine ganze Zeile Hoehe. */}
-          <GameProgress round={match.round} legNumber={match.legNumber} setNumber={match.setNumber} />
+        <div className="game-bar-title">
+          <span className="game-bar-name">{game.name}</span>
+          <span className="game-bar-meta">
+            <GameProgress round={match.round} legNumber={match.legNumber} setNumber={match.setNumber} />
+            {match.attemptInfo && (
+              <span>
+                {match.attemptInfo.label} {match.attemptInfo.current}
+                {match.attemptInfo.total !== null ? ` of ${match.attemptInfo.total}` : ""}
+              </span>
+            )}
+            {match.phase && <span>{match.phase}</span>}
+            {match.pressureInfo && (
+              <span>
+                {match.pressureInfo.dartLimit} darts · ⌀ {match.pressureInfo.targetAverage} ·{" "}
+                {match.pressureInfo.outMode === "master_out" ? "Master Out" : "Double Out"} ·{" "}
+                {match.pressureInfo.gameMode === "strict" ? "Strict" : "Training"}
+              </span>
+            )}
+          </span>
         </div>
+        <GameBoardStatus boardStatus={boardStatus} onOpenSettings={onOpenSettings} />
       </div>
 
-      {/* Layout 24.11.2026 (Tobias: "Aufnahmen sind das Wichtigste, ohne
-          gross zu scrollen"): links Scoreboard, aktuelle Aufnahme und
-          Visit Log, rechts Status/Ziel und die Scheibe, die sich der
-          Hoehe anpasst - auf Tablet/TV im Querformat passt so alles auf
-          einen Bildschirm (siehe GameScreen.css). */}
       <div className="game-screen-body">
         <div className="game-screen-left">
           <PlayerScoreboard
@@ -162,25 +206,50 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
             pendingOutcome={match.pendingOutcome}
           />
 
-          <ThrowSequenceBar
-            darts={darts}
-            pendingConfirmation={match.pendingConfirmation}
-            canAct={canAct}
-            onSlotClick={(_i, dart) => {
-              if (!canAct) return;
-              if (dart) {
-                // Vorhandenen Dart antippen = ihn zum Korrigieren auswaehlen.
-                setCorrection({ mode: "correct", throwSeq: dart.throwSeq });
-                setShowPicker(false);
-              } else {
-                // Leeres Feld: Zusatzfenster mit Zahlenraster/MISS/BOUNCER -
-                // der schnelle Weg fuer einen neuen Dart ist ohnehin der
-                // direkte Tipp auf die Scheibe.
-                setCorrection({ mode: "add" });
-                setShowPicker(true);
-              }
-            }}
-          />
+          <section className="panel turn-panel" aria-label="Current visit">
+            <div className="turn-header">
+              {activePlayer && <PlayerBadge player={activePlayer} />}
+              {context && (
+                <span className={`turn-context ${match.pendingConfirmation ? "pending" : ""}`}>{context}</span>
+              )}
+            </div>
+
+            <ThrowSequenceBar
+              darts={darts}
+              aims={aims}
+              pendingConfirmation={match.pendingConfirmation}
+              canAct={canAct}
+              onSlotClick={(_i, dart) => {
+                if (!canAct) return;
+                if (dart) {
+                  // Vorhandenen Dart antippen = ihn zum Korrigieren auswaehlen.
+                  setCorrection({ mode: "correct", throwSeq: dart.throwSeq });
+                  setShowPicker(false);
+                } else {
+                  // Naechstes freies Feld antippen = Dart von Hand eintragen.
+                  setCorrection({ mode: "add" });
+                  setShowPicker(true);
+                }
+              }}
+            />
+
+            {match.pendingConfirmation && canAct && (
+              <p className="turn-hint">Pull out the darts — or tap “{nextLabel}”.</p>
+            )}
+
+            {activePlayer?.openNumbers && activePlayer.openNumbers.length > 0 && (
+              <div className="turn-open-numbers" aria-label="Open numbers">
+                <span className="turn-info-label">Open</span>
+                {activePlayer.openNumbers.map((n) => (
+                  <span key={n} className={`open-number-chip ${String(n) === match.target ? "active" : ""}`}>
+                    {n}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {infoParts.length > 0 && <p className="turn-info">{infoParts.join(" · ")}</p>}
+          </section>
 
           {armedLabel && (
             <div className="correction-armed-bar">
@@ -203,131 +272,32 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
             </div>
           )}
 
-          <div className="panel game-tabs-panel">
-            <div className="game-tabs-row" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "visit-log"}
-                className={`game-tab ${tab === "visit-log" ? "active" : ""}`}
-                onClick={() => setTab("visit-log")}
-              >
-                <ListChecks size={16} strokeWidth={2} />
-                Visit Log
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "game-stats"}
-                className={`game-tab ${tab === "game-stats" ? "active" : ""}`}
-                onClick={() => setTab("game-stats")}
-              >
-                <Percent size={16} strokeWidth={2} />
-                Game Stats
-              </button>
+          {lastVisit && (
+            <div className="last-visit">
+              <span className="last-visit-label">Last visit</span>
+              <span className="last-visit-player">{lastVisitPlayer?.name ?? "—"}</span>
+              <span className="last-visit-throws">
+                {lastVisit.throws.map((t) => (
+                  <button
+                    key={t.throwSeq}
+                    type="button"
+                    className="last-visit-chip"
+                    disabled={!canAct}
+                    aria-label={`Correct ${t.label}`}
+                    onClick={() => canAct && setCorrection({ mode: "correct", throwSeq: t.throwSeq })}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </span>
+              <span className="last-visit-total">{lastVisit.throws.reduce((sum, t) => sum + dartLabelValue(t.label), 0)}</span>
             </div>
-
-            {tab === "visit-log" ? (
-              <VisitLogList
-                history={match.history}
-                players={match.players}
-                canAct={canAct}
-                onSelectThrow={(throwSeq) => setCorrection({ mode: "correct", throwSeq })}
-              />
-            ) : (
-              <GameStatsGrid player={activePlayer} />
-            )}
-          </div>
+          )}
         </div>
 
         <div className="game-screen-right">
-          {/* Rechte Spalte = "worauf geworfen wird": Status/Ziel/Checkout
-              direkt ueber der Scheibe. Links bleibt "was geworfen wurde"
-              (Score, aktuelle Aufnahme, Visit Log) - so passt das Visit
-              Log auf Tablet/TV ohne Scrollen (24.11.2026). */}
-          <div className="panel game-info-panel">
-            {/* Status und Spieler in EINER Zeile; die fruehere Anzeige
-                "x/3 darts this visit" entfaellt, weil die drei Dart-Felder
-                direkt darueber genau das zeigen. */}
-            <div className="game-info-player-row">
-              <span className={`active-player-status ${match.pendingConfirmation ? "pending" : ""}`}>
-                {match.pendingConfirmation ? pendingLabel(match.pendingOutcome) : "CURRENT PLAYER"}
-              </span>
-              {activePlayer && <PlayerBadge player={activePlayer} />}
-            </div>
-            {!canAct && <div className="waiting-for-turn-label">Not your turn — spectating only</div>}
-            {match.phase && <div className="jdc-phase-label">{match.phase}</div>}
-
-            {match.attemptInfo && (
-              <div className="attempt-info-label">
-                {match.attemptInfo.label} {match.attemptInfo.current}
-                {match.attemptInfo.total !== null ? ` OF ${match.attemptInfo.total}` : ""}
-              </div>
-            )}
-
-            {match.target && <ScoreDisplay label="Target" value={match.target} />}
-
-            {match.engineFamily === "random_checkout" && activePlayer?.score !== null && activePlayer?.score !== undefined && (
-              <ScoreDisplay label="Your Remaining" value={activePlayer.score} size="md" />
-            )}
-
-            {match.segmentInfo && (
-              <div className="segment-info">
-                <div className="segment-info-row">
-                  <span className="segment-info-item">
-                    <span className="segment-info-value">
-                      {match.segmentInfo.remainingDarts ?? match.segmentInfo.dartsOnTarget}
-                    </span>
-                    <span className="segment-info-label">
-                      {match.segmentInfo.remainingDarts !== null
-                        ? `${match.segmentInfo.remainingDarts === 1 ? "dart" : "darts"} left for this target`
-                        : `${match.segmentInfo.dartsOnTarget === 1 ? "dart" : "darts"} on this target`}
-                    </span>
-                  </span>
-                  <span className="segment-info-item">
-                    <span className="segment-info-value">{segmentHitRate(activePlayer)}</span>
-                    <span className="segment-info-label">hit rate</span>
-                  </span>
-                </div>
-                {match.segmentInfo.nextTarget && (
-                  <div className="segment-info-next">
-                    Next: <b>{match.segmentInfo.nextTarget}</b>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {CHECKOUT_FAMILIES.has(match.engineFamily) && <CheckoutRouteDisplay route={match.checkoutSuggestion} />}
-
-            {activePlayer?.groupingRounds && activePlayer.groupingRounds.length > 0 && (
-              <div className="grouping-info">
-                <div className="target-label">
-                  LAST ROUND
-                  {activePlayer.groupingRounds[activePlayer.groupingRounds.length - 1].mm !== null
-                    ? ` — ${activePlayer.groupingRounds[activePlayer.groupingRounds.length - 1].mm!.toFixed(1)} mm`
-                    : " — no valid coordinates"}
-                </div>
-                <GroupingTrendChart rounds={activePlayer.groupingRounds} bestIndex={activePlayer.bestGroupingRoundIndex} />
-              </div>
-            )}
-
-            {activePlayer?.openNumbers && (
-              <div className="open-numbers">
-                <div className="target-label">OPEN NUMBERS</div>
-                <div className="open-numbers-list">
-                  {activePlayer.openNumbers.map((n) => (
-                    <span key={n} className={`open-number-chip ${String(n) === match.target ? "active" : ""}`}>
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
           <BoardPanel
             boardStatus={boardStatus}
-            onOpenSettings={onOpenSettings}
             liveThrows={match.currentVisitThrows.flatMap((t) => (t.coords ? [t.coords] : []))}
             armedLabel={armedLabel}
             interactive={canAct && (Boolean(armedLabel) || hasFreeSlot)}
@@ -338,18 +308,12 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
 
       <GameActions
         canUndo={match.canUndo}
-        canAddDart={!match.pendingConfirmation && match.currentVisitThrows.length < 3}
-        canConfirm={match.currentVisitThrows.length > 0}
+        canConfirm={thrownCount > 0}
         visitComplete={match.pendingConfirmation}
         canAct={canAct}
+        confirmLabel={confirmLabel}
         onUndo={actions.onUndo}
-        onAddDart={() => {
-          if (!canAct) return;
-          setCorrection({ mode: "add" });
-          setShowPicker(true);
-        }}
         onConfirm={actions.onConfirm}
-        onExit={handleExit}
       />
 
       {correction && showPicker && (
@@ -370,41 +334,4 @@ function segmentHitRate(player: MatchState["players"][number] | undefined): stri
   const results = player?.segmentResults ?? [];
   if (results.length === 0) return "—";
   return `${Math.round((results.filter((r) => r.hit).length / results.length) * 100)}%`;
-}
-
-// "Game Stats"-Tab: zeigt die vorhandenen Kennzahlen des aktiven
-// Spielers (je nach Spielfamilie unterschiedlich befuellt, siehe
-// engine/matchEngine.ts playerDisplay()) - gleiches Auswahlprinzip wie
-// ResultScreen.tsx, nur live waehrend des laufenden Matches statt am
-// Ende.
-function GameStatsGrid({ player }: { player: MatchState["players"][number] | undefined }) {
-  if (!player) return null;
-  const cards: { icon: typeof Target; label: string; value: string | number }[] = [];
-
-  // x01 (170) hat keine "attempts"/"totalDarts" - dort sind Legs/Sets
-  // die aussagekraeftigen Live-Kennzahlen.
-  if (player.legsWon !== null) cards.push({ icon: Trophy, label: "Legs Won", value: player.legsWon });
-  if (player.setsWon !== null) cards.push({ icon: Trophy, label: "Sets Won", value: player.setsWon });
-
-  if (player.attempts !== null) cards.push({ icon: Target, label: "Attempts", value: player.attempts });
-  if (player.totalDarts) {
-    cards.push({ icon: Percent, label: "Hit Rate", value: `${Math.round(((player.totalHits ?? 0) / player.totalDarts) * 100)}%` });
-  } else if (player.successfulCheckouts !== null && player.attempts) {
-    cards.push({ icon: Percent, label: "Checkout %", value: `${Math.round((player.successfulCheckouts / player.attempts) * 100)}%` });
-  }
-  if (player.bestRun !== null && player.bestRun !== undefined) cards.push({ icon: Trophy, label: "Best Run", value: player.bestRun });
-  if (player.highestCheckout) cards.push({ icon: Trophy, label: "Highest Checkout", value: player.highestCheckout });
-  if (player.highestLevel !== null) cards.push({ icon: Trophy, label: "Highest Level", value: player.highestLevel });
-  if (player.successfulTargets !== null) cards.push({ icon: Crosshair, label: "Successful Targets", value: player.successfulTargets });
-  if (player.totalScore !== null) cards.push({ icon: Trophy, label: "Total Score", value: player.totalScore });
-
-  if (cards.length === 0) return <p className="visit-log-empty">No stats yet.</p>;
-
-  return (
-    <div className="game-stats-grid">
-      {cards.map((c) => (
-        <StatCard key={c.label} icon={c.icon} label={c.label} value={c.value} />
-      ))}
-    </div>
-  );
 }

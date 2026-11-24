@@ -38,6 +38,8 @@
   font-size: var(--fs-lg);
   font-weight: var(--fw-strong);
   letter-spacing: 0.04em;
+  text-align: right;
+  line-height: 1.1;
 }
 
 /* ---------- Scoreboard ---------- */
@@ -105,6 +107,9 @@
 .game-screen-right {
   position: sticky;
   top: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
 }
 
 /* ---------- Info panel (links) ---------- */
@@ -152,15 +157,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  margin-top: var(--sp-3);
-}
-
-.game-info-darts-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-text-muted);
-  font-size: var(--fs-sm);
 }
 
 .game-info-panel > .score-display {
@@ -235,11 +231,11 @@
   font-weight: var(--fw-strong);
 }
 
-.game-info-panel > .game-progress {
-  margin-top: var(--sp-5);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--c-border);
-  text-align: left;
+.game-screen-title .game-progress {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-strong);
+  text-align: right;
 }
 
 /* ---------- Tabs panel ---------- */
@@ -297,6 +293,13 @@
   gap: var(--sp-3);
   padding-top: var(--sp-5);
   border-top: 1px solid var(--c-border);
+  /* Im Hochformat (gestapeltes Layout) bleiben Undo/Confirm am unteren
+     Rand stehen, statt erst nach der Scheibe zu erscheinen. */
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding-bottom: var(--sp-3);
+  background: var(--c-bg);
 }
 
 @media (max-width: 640px) {
@@ -490,4 +493,146 @@
   letter-spacing: 0.04em;
   color: var(--c-text-muted);
   text-align: right;
+}
+
+/* Breit, aber flach (z.B. 1280x600): kein Ein-Bildschirm-Layout, die
+   rechte Spalte (Info + Scheibe) ist dann hoeher als der Bildschirm und
+   darf nicht "kleben" - sonst waere ihr unterer Teil unerreichbar. */
+@media (min-width: 981px) and (max-height: 619px) {
+  .game-screen-right {
+    position: static;
+  }
+}
+
+/* ---------- Ein-Bildschirm-Layout fuer Tablet/TV im Querformat ----------
+   24.11.2026 (Tobias: "Aufnahmen sind das Wichtigste und sollten ohne
+   gross zu scrollen verfuegbar sein"). Ab 981px Breite und genug Hoehe
+   fuellt der Spielbildschirm genau den Bildschirm: links Scoreboard,
+   aktuelle Aufnahme, Info und Visit Log, rechts die Scheibe, die sich
+   an die verbleibende Hoehe anpasst; die Aktionsknoepfe stehen immer
+   unten. Reicht die Hoehe nicht (z.B. sehr hohes Info-Panel), scrollt
+   nur die linke Spalte - Scheibe und Knoepfe bleiben stehen. Darunter
+   (Hochformat/Handy) bleibt es beim normalen, scrollbaren Stapel. */
+@media (min-width: 981px) and (min-height: 620px) {
+  .app-shell:has(.game-screen) {
+    height: 100dvh;
+  }
+
+  .app-shell:has(.game-screen) > .app-main {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--sp-4);
+    padding-bottom: var(--sp-4);
+  }
+
+  .game-screen {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    gap: var(--sp-3);
+  }
+
+  .game-screen-topbar {
+    padding-bottom: var(--sp-1);
+  }
+
+  /* Scoreboard etwas flacher - die Restpunkte bleiben gross. Bis zu 4
+     Spieler passen nebeneinander in die linke Spalte (sonst schob eine
+     zweite Kachelreihe das Visit Log aus dem Bild). */
+  .player-scoreboard {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: var(--sp-3);
+  }
+
+  .scoreboard-tile {
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .scoreboard-score {
+    font-size: clamp(40px, 4.6vw, 64px);
+    line-height: 1.05;
+  }
+
+  /* .panel (shared.css) wird NACH dieser Datei geladen - daher die
+     doppelte Klasse, damit die engeren Abstaende auch greifen. */
+  .panel.game-info-panel {
+    padding: var(--sp-4);
+  }
+
+  .panel.game-tabs-panel {
+    padding: var(--sp-2) var(--sp-4);
+  }
+
+  .game-tabs-row {
+    margin-bottom: 0;
+  }
+
+  .throw-sequence-bar {
+    padding: var(--sp-3);
+  }
+
+  .visit-log-list {
+    gap: 0;
+  }
+
+  .visit-log-row {
+    padding: var(--sp-1) 0;
+  }
+
+  /* Spielname kleiner - aus der Distanz zaehlen Score und Darts. */
+  .game-screen-title {
+    font-size: var(--fs-md);
+  }
+
+  .game-screen-body {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
+    gap: var(--sp-4);
+    align-items: stretch;
+  }
+
+  .game-screen-left {
+    min-height: 0;
+    overflow-y: auto;
+    gap: var(--sp-3);
+  }
+
+  /* Falls eine Spalte doch scrollen muss: dezente, dunkle Leiste statt
+     der hellen System-Scrollbar. */
+  .game-screen-left,
+  .game-screen-right {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-border-strong) transparent;
+  }
+
+  .throw-slot {
+    min-height: 72px;
+  }
+
+  /* Das Visit Log fuellt den Rest der Spalte statt darunter zu haengen. */
+  .game-tabs-panel {
+    flex: 1 0 auto;
+  }
+
+  .game-screen-right {
+    position: static;
+    min-height: 0;
+    overflow-y: auto;
+    gap: var(--sp-4);
+  }
+
+  /* Die Scheibe nimmt die Hoehe, die unter Status/Ziel uebrig bleibt -
+     aber nie weniger als 280px (dann scrollt die rechte Spalte). */
+  .game-screen-right > .board-panel {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 280px;
+  }
+
+  .game-actions {
+    padding-top: var(--sp-3);
+    padding-bottom: 0;
+  }
 }

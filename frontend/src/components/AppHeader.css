@@ -222,3 +222,34 @@
     width: 120px;
   }
 }
+
+/* 24.11.2026: bei 1146px (Tablet quer) brach die Kopfzeile auf zwei
+   Zeilen um und kostete im Spiel ~70px Hoehe. Bis 1320px entfallen
+   deshalb die Icons der Hauptnavigation (die Beschriftung bleibt -
+   Klarheit vor Platz) und die Abstaende werden enger. */
+@media (max-width: 1320px) {
+  .app-header {
+    gap: var(--sp-3);
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+
+  .app-header-nav > .app-nav-link > svg,
+  .app-nav-more > .app-nav-link > svg {
+    display: none;
+  }
+
+  .app-nav-link {
+    padding: 0 var(--sp-3);
+  }
+}
+
+/* Fokus-Modus im Spiel (24.11.2026): waehrend eines laufenden Spiels
+   ist die Hauptnavigation ausgeblendet. Mit verbundenem Board (Start/
+   Stop/Reset/Calibration in der Leiste rechts) brach die Kopfzeile sonst
+   auf dem Tablet zweizeilig um und schob das Visit Log aus dem Bild.
+   Zurueck geht es ueber "Back to Game Hub" im Spielbildschirm - der
+   fragt vorher nach, ein Navigationsklick mitten im Spiel tat das nie. */
+.app-shell:has(.game-screen) .app-header-nav {
+  display: none;
+}

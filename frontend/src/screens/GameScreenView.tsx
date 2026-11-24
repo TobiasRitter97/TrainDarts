@@ -142,74 +142,121 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
               {match.pressureInfo.gameMode === "strict" ? "Strict" : "Training"}
             </span>
           )}
+          {/* Runde/Leg sitzt seit 24.11.2026 hier oben statt unten im
+              Info-Panel - spart dort eine ganze Zeile Hoehe. */}
+          <GameProgress round={match.round} legNumber={match.legNumber} setNumber={match.setNumber} />
         </div>
       </div>
 
-      <PlayerScoreboard
-        players={match.players}
-        activePlayerId={match.activePlayerId}
-        pendingConfirmation={match.pendingConfirmation}
-        pendingOutcome={match.pendingOutcome}
-      />
-
-      <ThrowSequenceBar
-        darts={darts}
-        pendingConfirmation={match.pendingConfirmation}
-        canAct={canAct}
-        onSlotClick={(_i, dart) => {
-          if (!canAct) return;
-          if (dart) {
-            // Vorhandenen Dart antippen = ihn zum Korrigieren auswaehlen.
-            setCorrection({ mode: "correct", throwSeq: dart.throwSeq });
-            setShowPicker(false);
-          } else {
-            // Leeres Feld: Zusatzfenster mit Zahlenraster/MISS/BOUNCER -
-            // der schnelle Weg fuer einen neuen Dart ist ohnehin der
-            // direkte Tipp auf die Scheibe.
-            setCorrection({ mode: "add" });
-            setShowPicker(true);
-          }
-        }}
-      />
-
-      {armedLabel && (
-        <div className="correction-armed-bar">
-          <span className="correction-armed-text">
-            Tap the dartboard to set <b>{armedLabel}</b>
-          </span>
-          <button type="button" className="correction-armed-btn" onClick={() => setShowPicker(true)}>
-            More options
-          </button>
-          <button
-            type="button"
-            className="correction-armed-btn"
-            onClick={() => {
-              setCorrection(null);
-              setShowPicker(false);
-            }}
-          >
-            Cancel
-          </button>
-        </div>
-      )}
-
+      {/* Layout 24.11.2026 (Tobias: "Aufnahmen sind das Wichtigste, ohne
+          gross zu scrollen"): links Scoreboard, aktuelle Aufnahme und
+          Visit Log, rechts Status/Ziel und die Scheibe, die sich der
+          Hoehe anpasst - auf Tablet/TV im Querformat passt so alles auf
+          einen Bildschirm (siehe GameScreen.css). */}
       <div className="game-screen-body">
         <div className="game-screen-left">
+          <PlayerScoreboard
+            players={match.players}
+            activePlayerId={match.activePlayerId}
+            pendingConfirmation={match.pendingConfirmation}
+            pendingOutcome={match.pendingOutcome}
+          />
+
+          <ThrowSequenceBar
+            darts={darts}
+            pendingConfirmation={match.pendingConfirmation}
+            canAct={canAct}
+            onSlotClick={(_i, dart) => {
+              if (!canAct) return;
+              if (dart) {
+                // Vorhandenen Dart antippen = ihn zum Korrigieren auswaehlen.
+                setCorrection({ mode: "correct", throwSeq: dart.throwSeq });
+                setShowPicker(false);
+              } else {
+                // Leeres Feld: Zusatzfenster mit Zahlenraster/MISS/BOUNCER -
+                // der schnelle Weg fuer einen neuen Dart ist ohnehin der
+                // direkte Tipp auf die Scheibe.
+                setCorrection({ mode: "add" });
+                setShowPicker(true);
+              }
+            }}
+          />
+
+          {armedLabel && (
+            <div className="correction-armed-bar">
+              <span className="correction-armed-text">
+                Tap the dartboard to set <b>{armedLabel}</b>
+              </span>
+              <button type="button" className="correction-armed-btn" onClick={() => setShowPicker(true)}>
+                More options
+              </button>
+              <button
+                type="button"
+                className="correction-armed-btn"
+                onClick={() => {
+                  setCorrection(null);
+                  setShowPicker(false);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
+          <div className="panel game-tabs-panel">
+            <div className="game-tabs-row" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "visit-log"}
+                className={`game-tab ${tab === "visit-log" ? "active" : ""}`}
+                onClick={() => setTab("visit-log")}
+              >
+                <ListChecks size={16} strokeWidth={2} />
+                Visit Log
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "game-stats"}
+                className={`game-tab ${tab === "game-stats" ? "active" : ""}`}
+                onClick={() => setTab("game-stats")}
+              >
+                <Percent size={16} strokeWidth={2} />
+                Game Stats
+              </button>
+            </div>
+
+            {tab === "visit-log" ? (
+              <VisitLogList
+                history={match.history}
+                players={match.players}
+                canAct={canAct}
+                onSelectThrow={(throwSeq) => setCorrection({ mode: "correct", throwSeq })}
+              />
+            ) : (
+              <GameStatsGrid player={activePlayer} />
+            )}
+          </div>
+        </div>
+
+        <div className="game-screen-right">
+          {/* Rechte Spalte = "worauf geworfen wird": Status/Ziel/Checkout
+              direkt ueber der Scheibe. Links bleibt "was geworfen wurde"
+              (Score, aktuelle Aufnahme, Visit Log) - so passt das Visit
+              Log auf Tablet/TV ohne Scrollen (24.11.2026). */}
           <div className="panel game-info-panel">
-            <div className={`active-player-status ${match.pendingConfirmation ? "pending" : ""}`}>
-              {match.pendingConfirmation ? pendingLabel(match.pendingOutcome) : "CURRENT PLAYER"}
+            {/* Status und Spieler in EINER Zeile; die fruehere Anzeige
+                "x/3 darts this visit" entfaellt, weil die drei Dart-Felder
+                direkt darueber genau das zeigen. */}
+            <div className="game-info-player-row">
+              <span className={`active-player-status ${match.pendingConfirmation ? "pending" : ""}`}>
+                {match.pendingConfirmation ? pendingLabel(match.pendingOutcome) : "CURRENT PLAYER"}
+              </span>
+              {activePlayer && <PlayerBadge player={activePlayer} />}
             </div>
             {!canAct && <div className="waiting-for-turn-label">Not your turn — spectating only</div>}
             {match.phase && <div className="jdc-phase-label">{match.phase}</div>}
-
-            {activePlayer && (
-              <div className="game-info-player-row">
-                <PlayerBadge player={activePlayer} />
-                <span className="game-info-darts-count">
-                  {match.currentVisitThrows.length}/3 darts this visit
-                </span>
-              </div>
-            )}
 
             {match.attemptInfo && (
               <div className="attempt-info-label">
@@ -276,53 +323,10 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
                 </div>
               </div>
             )}
-
-            <GameProgress round={match.round} legNumber={match.legNumber} setNumber={match.setNumber} />
           </div>
 
-          <div className="panel game-tabs-panel">
-            <div className="game-tabs-row" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "visit-log"}
-                className={`game-tab ${tab === "visit-log" ? "active" : ""}`}
-                onClick={() => setTab("visit-log")}
-              >
-                <ListChecks size={16} strokeWidth={2} />
-                Visit Log
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "game-stats"}
-                className={`game-tab ${tab === "game-stats" ? "active" : ""}`}
-                onClick={() => setTab("game-stats")}
-              >
-                <Percent size={16} strokeWidth={2} />
-                Game Stats
-              </button>
-            </div>
-
-            {tab === "visit-log" ? (
-              <VisitLogList
-                history={match.history}
-                players={match.players}
-                canAct={canAct}
-                onSelectThrow={(throwSeq) => setCorrection({ mode: "correct", throwSeq })}
-              />
-            ) : (
-              <GameStatsGrid player={activePlayer} />
-            )}
-          </div>
-        </div>
-
-        <div className="game-screen-right">
           <BoardPanel
             boardStatus={boardStatus}
-            canUndo={match.canUndo}
-            canAct={canAct}
-            onUndo={actions.onUndo}
             onOpenSettings={onOpenSettings}
             liveThrows={match.currentVisitThrows.flatMap((t) => (t.coords ? [t.coords] : []))}
             armedLabel={armedLabel}

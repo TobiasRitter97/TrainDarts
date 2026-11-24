@@ -1,72 +1,150 @@
+/* Redesign 24.11.2026: kompakt und klar - die Aufnahmen stehen ohne
+   Scrollen im Bild (siehe BoardDebugScreen.tsx). */
 .board-debug {
-  max-width: 720px;
+  max-width: 900px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.board-debug-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.board-debug-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-display);
+}
+
+.panel.board-debug-connect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
 }
 
 .board-debug-form {
   display: flex;
   gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
 }
 
 .board-debug-form input {
   flex: 1;
+  min-width: 0;
 }
 
 .board-debug-status {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
 }
 
-.board-debug-badge {
-  align-self: flex-start;
-  padding: var(--sp-1) var(--sp-3);
+/* Status-Chips: Farbe UND Text (nie nur Farbe). */
+.board-debug-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
   border-radius: var(--radius-full);
-  font-weight: var(--fw-strong);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-raised);
   font-size: var(--fs-sm);
-}
-
-.board-debug-badge.connected {
-  background: var(--c-success);
+  font-weight: var(--fw-strong);
   color: var(--c-text);
 }
 
-.board-debug-badge.reconnecting {
+.board-debug-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--c-text-faint);
+}
+
+.board-debug-chip.connected {
+  border-color: var(--c-brand);
+}
+
+.board-debug-chip.connected .board-debug-dot {
+  background: var(--c-brand);
+}
+
+.board-debug-chip.reconnecting .board-debug-dot {
   background: var(--c-accent);
-  color: #1a1500;
 }
 
-.board-debug-badge.disconnected {
+.board-debug-chip.disconnected {
+  border-color: var(--c-danger);
+}
+
+.board-debug-chip.disconnected .board-debug-dot {
   background: var(--c-danger);
-  color: var(--c-text);
 }
 
 .board-debug-actions {
   display: flex;
   gap: var(--sp-2);
+  margin-left: auto;
 }
 
-.board-debug-throw-list {
+.panel.board-debug-section {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
 }
 
-.board-debug-throw {
-  background: var(--c-surface-raised);
-  border-radius: var(--radius-md);
-  padding: var(--sp-2) var(--sp-3);
+.board-debug-section .section-title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.board-debug-subtitle {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-strong);
-  font-size: var(--fs-lg);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
 }
 
-.board-debug-raw {
+.board-debug-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+/* Chips der letzten Aufnahmen sind reine Anzeige, keine Knoepfe. */
+.board-debug-chip-static {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.board-debug-copied {
+  color: var(--c-brand);
+}
+
+.board-debug-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: var(--fw-strong);
+  color: var(--c-text-muted);
+}
+
+.board-debug-details[open] {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  margin-top: var(--sp-4);
 }
 
 .board-debug-pre {
@@ -80,4 +158,10 @@
   overflow-wrap: anywhere;
   max-height: 240px;
   overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .board-debug-actions {
+    margin-left: 0;
+  }
 }

@@ -2,11 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { AutodartsAdapter, BoardStatus, RawThrow } from "./autodartsAdapter";
 
 export type LiveThrow = { label: string; raw: RawThrow };
+// Abgeschlossene Aufnahme mit fortlaufender Nummer (1, 2, 3 ...) - die
+// Nummer bleibt richtig, auch wenn aeltere Aufnahmen aus der Liste fallen.
+export type LiveVisit = { number: number; throws: LiveThrow[] };
 
 // Diagnose (Board Test): eine ungefilterte Nachricht vom Board Manager.
 export type RawBoardMessage = { at: number; type: string; text: string };
 
 const STATE_POLL_INTERVAL_MS = 2000;
+// Board Test zeigt neben der laufenden auch die letzten Aufnahmen -
+// sonst waeren die Darts nach dem Rausziehen sofort aus dem Bild.
+const VISIT_HISTORY_LIMIT = 10;
 const RAW_MESSAGE_LIMIT = 40;
 const RAW_TEXT_LIMIT = 2000;
 // Dieselben Rausch-Typen wie in CLAUDE.md - sie kommen mehrmals pro
@@ -45,6 +51,10 @@ export function useAutodartsBoard(boardHost: string | null, options: { captureRa
   const captureRaw = options.captureRaw ?? false;
   const [status, setStatus] = useState<BoardStatus>("disconnected");
   const [throws, setThrows] = useState<LiveThrow[]>([]);
+  // Abgeschlossene Aufnahmen (per Takeout), neueste zuerst.
+  const [visits, setVisits] = useState<LiveVisit[]>([]);
+  const throwsRef = useRef<LiveThrow[]>([]);
+  const visitCountRef = useRef(0);
   const [hasControlApi, setHasControlApi] = useState(false);
   // Ob das Board selbst gerade Wuerfe entgegennimmt (Board-Manager-
   // Zustand "running", per /api/state) - unabhaengig vom WebSocket-
@@ -59,6 +69,9 @@ export function useAutodartsBoard(boardHost: string | null, options: { captureRa
 
   useEffect(() => {
     setThrows([]);
+    setVisits([]);
+    throwsRef.current = [];
+    visitCountRef.current = 0;
     setBoardRunning(null);
     setRawMessages([]);
     setTypeCounts({});
@@ -86,8 +99,20 @@ export function useAutodartsBoard(boardHost: string | null, options: { captureRa
 
     const adapter = new AutodartsAdapter(boardHost, 3180, {
       onStatusChange: setStatus,
-      onThrow: (label, raw) => setThrows((prev) => [...prev, { label, raw }]),
-      onTakeout: () => setThrows([]),
+      onThrow: (label, raw) => {
+        throwsRef.current = [...throwsRef.current, { label, raw }];
+        setThrows(throwsRef.current);
+      },
+      onTakeout: () => {
+        const finished = throwsRef.current;
+        if (finished.length > 0) {
+          visitCountRef.current += 1;
+          const visit = { number: visitCountRef.current, throws: finished };
+          setVisits((prev) => [visit, ...prev].slice(0, VISIT_HISTORY_LIMIT));
+        }
+        throwsRef.current = [];
+        setThrows([]);
+      },
       onRawMessage,
     });
     adapterRef.current = adapter;
@@ -116,6 +141,7 @@ export function useAutodartsBoard(boardHost: string | null, options: { captureRa
   return {
     status,
     throws,
+    visits,
     hasControlApi,
     boardRunning,
     rawMessages,

@@ -24,15 +24,16 @@
 
 .visit-log-index {
   color: var(--c-text-faint);
-  font-size: var(--fs-xs);
-  width: 24px;
+  font-size: var(--fs-sm);
+  width: 32px;
   flex-shrink: 0;
 }
 
 .visit-log-player {
   color: var(--c-text-muted);
-  font-size: var(--fs-xs);
-  width: 64px;
+  font-size: clamp(16px, 1.1vw, 22px);
+  font-weight: var(--fw-strong);
+  width: clamp(88px, 7vw, 132px);
   flex-shrink: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -48,23 +49,24 @@
 
 .visit-log-chip {
   font-family: inherit;
-  min-width: 44px;
-  min-height: 36px;
+  min-width: 60px;
+  min-height: 44px;
   padding: 0 var(--sp-2);
   border-radius: var(--radius-sm);
   border: 1px solid var(--c-border);
   background: var(--c-surface-raised);
-  color: var(--c-text-muted);
-  font-size: var(--fs-sm);
+  color: var(--c-text);
+  /* waechst auf grossen Bildschirmen (TV) mit */
+  font-size: clamp(20px, 1.5vw, 28px);
   font-weight: var(--fw-strong);
   cursor: pointer;
 }
 
 .visit-log-total {
-  font-weight: var(--fw-strong);
-  font-size: var(--fs-md);
+  font-weight: var(--fw-display);
+  font-size: var(--fs-lg);
   color: var(--c-brand);
   flex-shrink: 0;
-  min-width: 36px;
+  min-width: 56px;
   text-align: right;
 }

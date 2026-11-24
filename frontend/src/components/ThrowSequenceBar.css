@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr) auto;
   gap: var(--sp-3);
-  padding: var(--sp-5);
+  padding: var(--sp-4);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-lg);
@@ -35,12 +35,17 @@
 
 .throw-slot-label {
   font-size: var(--fs-xs);
-  color: var(--c-text-faint);
+  font-weight: var(--fw-strong);
+  color: var(--c-text-muted);
   letter-spacing: 0.1em;
 }
 
+/* Groesser als --fs-lg: die Darts der laufenden Aufnahme sind die
+   wichtigste Anzeige und muessen aus mehreren Metern lesbar sein
+   (Tobias 24.11.2026). */
 .throw-slot-value {
-  font-size: var(--fs-lg);
+  font-size: clamp(32px, 4.2vw, 64px);
+  line-height: 1;
   font-weight: var(--fw-display);
 }
 

@@ -1,4 +1,4 @@
-import { Camera, Settings, Undo2 } from "lucide-react";
+import { Settings } from "lucide-react";
 import { BoardStatus } from "../board/autodartsAdapter";
 import { Segment } from "../engine/scoring";
 import { MM_PER_COORD_UNIT } from "../engine/families/grouping";
@@ -7,9 +7,6 @@ import "./BoardPanel.css";
 
 type Props = {
   boardStatus: BoardStatus;
-  canUndo: boolean;
-  canAct: boolean;
-  onUndo: () => void;
   onOpenSettings: () => void;
   // Die Scheibe ist direkt anklickbar (Tobias-Anforderung 16.09.2026):
   // ohne ausgewaehlten Dart landet ein Tipp im naechsten freien Feld der
@@ -68,9 +65,6 @@ function sectorPath(rIn: number, rOut: number, a0: number, a1: number): string {
 // die hier nicht gebraucht wird.
 export function BoardPanel({
   boardStatus,
-  canUndo,
-  canAct,
-  onUndo,
   onOpenSettings,
   liveThrows,
   armedLabel = null,
@@ -87,17 +81,20 @@ export function BoardPanel({
 
   return (
     <div className="board-panel">
-      <div className="board-panel-actions">
-        <ActionIconButton icon={Camera} label="Camera / calibration (coming soon)" disabled />
-        <ActionIconButton icon={Settings} label="Settings" onClick={onOpenSettings} />
-        <ActionIconButton icon={Undo2} label="Undo last throw" onClick={onUndo} disabled={!canUndo || !canAct} />
-      </div>
-
       <div className={`board-panel-stage ${live ? "live" : ""}`}>
         <span className={`board-panel-live-badge ${live ? "live" : ""}`}>
           <span className="board-panel-live-dot" />
           {live ? "LIVE" : boardStatus === "reconnecting" ? "CONNECTING" : "OFFLINE"}
         </span>
+
+        {/* 24.11.2026 aufgeraeumt (mehr Platz fuer die Scheibe): Undo gibt
+            es unten in der Aktionsleiste, der Kamera-Knopf war nur ein
+            deaktivierter Platzhalter, die Statuszeile "Board Connected"
+            sagte dasselbe wie LIVE/OFFLINE. Uebrig bleibt das Zahnrad -
+            klein in der Ecke, wo es die runde Scheibe nicht verdeckt. */}
+        <div className="board-panel-settings">
+          <ActionIconButton icon={Settings} label="Settings" onClick={onOpenSettings} />
+        </div>
 
         <svg className={`board-panel-svg ${clickable ? "clickable" : ""} ${armed ? "armed" : ""}`} viewBox="0 0 400 400">
           {/* Alles ausserhalb des Doppelrings zaehlt als Fehlwurf. */}
@@ -171,16 +168,6 @@ export function BoardPanel({
 
         {armed && <div className="board-panel-armed-hint">Tap a field to set {armedLabel}</div>}
       </div>
-
-      <button type="button" className="board-panel-status" onClick={onOpenSettings}>
-        <span className={`board-panel-status-dot ${live ? "live" : ""}`} />
-        {/* "Calibrated" waere ueberclaimt: wir kennen zwar seit
-            16.09.2026 die Einheit/Skala der Board-coords (siehe
-            engine/families/grouping.ts), aber NICHT den tatsaechlichen
-            Kalibrierungs-Status der Kameras selbst - wir haben nur den
-            WS-Verbindungsstatus. */}
-        {live ? "Board Connected" : "Board Offline"}
-      </button>
     </div>
   );
 }

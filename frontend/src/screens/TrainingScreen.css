@@ -1,0 +1,388 @@
+/* Trainingstag (03.12.2026) - alle Werte aus design/tokens.css. */
+.training-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-7);
+}
+
+.training-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.training-profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.training-profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-full);
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  font: inherit;
+  font-weight: var(--fw-strong);
+  cursor: pointer;
+}
+
+.training-profile-chip.active {
+  border-color: var(--c-accent);
+  color: var(--c-text);
+}
+
+.training-profile-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  color: var(--c-bg);
+  font-size: var(--fs-xs);
+}
+
+.training-progress {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--sp-4);
+}
+
+.training-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+}
+
+.training-card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+
+.training-sub-label {
+  margin-top: var(--sp-2);
+}
+
+.training-small {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  line-height: 1.45;
+}
+
+.training-level-value {
+  font-size: var(--fs-display);
+  font-weight: var(--fw-display);
+  line-height: 1;
+  color: var(--c-accent);
+}
+
+.training-bar {
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  overflow: hidden;
+}
+
+.training-bar-fill {
+  height: 100%;
+  background: var(--c-accent);
+  border-radius: var(--radius-full);
+  transition: width var(--anim-med) var(--anim-ease-out);
+}
+
+.training-xp-today {
+  color: var(--c-success);
+  font-weight: var(--fw-strong);
+}
+
+.training-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--sp-2);
+}
+
+.training-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.training-day-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--c-border-strong);
+  color: var(--c-bg);
+}
+
+.training-day.done .training-day-dot {
+  background: var(--c-success);
+  border-color: var(--c-success);
+}
+
+.training-day.today .training-day-dot {
+  border-color: var(--c-accent);
+}
+
+.training-day-label {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+.training-streak {
+  font-size: var(--fs-md);
+  color: var(--c-text);
+}
+
+.training-plan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.training-plan-title {
+  margin: var(--sp-1) 0;
+  font-size: var(--fs-lg);
+}
+
+.training-plan-count {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-display);
+  color: var(--c-accent);
+}
+
+.training-plan-create {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.training-complete {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-success) 15%, transparent);
+  border: 1px solid var(--c-success);
+  font-weight: var(--fw-strong);
+}
+
+.training-blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.training-block {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface-raised);
+}
+
+.training-block.active {
+  border-color: var(--c-accent);
+}
+
+.training-block.done {
+  opacity: 0.65;
+}
+
+.training-block-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--c-border-strong);
+  font-weight: var(--fw-strong);
+}
+
+.training-block.done .training-block-index {
+  background: var(--c-success);
+  border-color: var(--c-success);
+  color: var(--c-bg);
+}
+
+.training-block-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.training-block-meta {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+.training-skill {
+  padding: 2px var(--sp-2);
+  border-radius: var(--radius-sm);
+  font-weight: var(--fw-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+}
+
+.skill-doubles {
+  color: var(--c-category-doubles);
+}
+.skill-checkout {
+  color: var(--c-category-checkout);
+}
+.skill-scoring,
+.skill-warmup {
+  color: var(--c-category-accuracy);
+}
+.skill-pressure,
+.skill-benchmark,
+.skill-match {
+  color: var(--c-accent);
+}
+
+.training-block-title {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-strong);
+}
+
+.training-block-action button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+
+.training-done-label {
+  font-weight: var(--fw-strong);
+  color: var(--c-success);
+}
+
+.training-plan-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.training-regenerate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.training-achievements,
+.training-bests,
+.training-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.training-achievement {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  color: var(--c-accent);
+}
+
+.training-achievement.new {
+  padding: var(--sp-2);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-accent) 12%, transparent);
+}
+
+.training-achievement-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-text);
+  font-weight: var(--fw-strong);
+}
+
+.training-new-badge {
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent);
+  color: var(--c-bg);
+  font-size: var(--fs-xs);
+}
+
+.training-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.training-bests li,
+.training-events li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+.training-bests li span:first-child,
+.training-events li span:first-child {
+  flex: 1;
+}
+
+.training-events b {
+  color: var(--c-success);
+}
+
+.training-goal-setting {
+  margin-top: var(--sp-2);
+}
+
+@media (max-width: 640px) {
+  .training-block {
+    grid-template-columns: 36px 1fr;
+  }
+  .training-block-action {
+    grid-column: 1 / -1;
+  }
+}

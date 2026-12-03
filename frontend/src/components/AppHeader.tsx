@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, ChevronDown, Globe, Home, LogOut, MoreHorizontal, Search, Settings, Star, Target, Wrench } from "lucide-react";
+import { BarChart3, ChevronDown, Dumbbell, Globe, Home, LogOut, MoreHorizontal, Search, Settings, Star, Target, Wrench } from "lucide-react";
 import { Profile } from "../api";
 import * as profilesDb from "../data/profiles";
 import { getLastUsedProfileId } from "../data/localPrefs";
@@ -8,7 +8,7 @@ import { BoardControlBar } from "./BoardControlBar";
 import "../screens/AuthScreen.css";
 import "./AppHeader.css";
 
-export type AppScreen = "hub" | "online-lobby" | "profiles" | "stats" | "board-debug" | "other";
+export type AppScreen = "hub" | "training" | "online-lobby" | "profiles" | "stats" | "board-debug" | "other";
 
 type SearchSlot = { value: string; onChange: (value: string) => void } | null;
 type FavoritesSlot = { active: boolean; onToggle: () => void } | null;
@@ -17,7 +17,7 @@ type Props = {
   guest: boolean;
   onLeaveGuest: () => void;
   activeScreen: AppScreen;
-  onNavigate: (screen: "hub" | "online-lobby" | "profiles" | "stats" | "board-debug") => void;
+  onNavigate: (screen: "hub" | "training" | "online-lobby" | "profiles" | "stats" | "board-debug") => void;
   onOpenSettings: () => void;
   pendingResume: { gameName: string } | null;
   onResume: () => void;
@@ -77,6 +77,14 @@ export function AppHeader({ guest, onLeaveGuest, activeScreen, onNavigate, onOpe
         >
           <Home size={18} strokeWidth={2} />
           Game Hub
+        </button>
+        <button
+          type="button"
+          className={`app-nav-link ${activeScreen === "training" ? "active" : ""}`}
+          onClick={() => onNavigate("training")}
+        >
+          <Dumbbell size={18} strokeWidth={2} />
+          Training
         </button>
         <button
           type="button"

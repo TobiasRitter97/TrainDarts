@@ -19,6 +19,8 @@ import { GameDefinition, MatchPlayer, MatchState, MatchThrow } from "../api";
 import { suggestRoute } from "./checkout";
 import * as accuracyProgressionFamily from "./families/accuracyProgression";
 import * as catchFamily from "./families/catch";
+import * as checkoutBlockFamily from "./families/checkoutBlock";
+import * as doublesDrillFamily from "./families/doublesDrill";
 import * as checkoutRangeFamily from "./families/checkoutRange";
 import * as groupingFamily from "./families/grouping";
 import * as jdcFamily from "./families/jdc";
@@ -65,6 +67,9 @@ const FORCES_VISIT_END: Record<string, Set<string>> = {
   // mehr. Ein TREFFER beendet die Aufnahme dagegen NICHT: das naechste
   // Ziel laeuft bewusst mitten in der Aufnahme weiter.
   random_segment: new Set(["player_done"]),
+  // Race: weniger als 3 offene Doppel = kuerzere Aufnahme ("visit_done").
+  doubles_drill: new Set(["player_done", "visit_done"]),
+  checkout_block: new Set(["bust", "checkout"]),
 };
 
 const COUNTDOWN_FIELD: Record<string, string> = {
@@ -76,6 +81,8 @@ const COUNTDOWN_FIELD: Record<string, string> = {
   jdc: "runScore",
   grouping: "totalScore",
   random_segment: "hitTargets",
+  doubles_drill: "progress",
+  checkout_block: "attemptRemaining",
 };
 
 const X01_MATCH_MODE_LEGS: Record<string, number> = { "1_leg": 1, bo3: 2, bo5: 3, bo7: 4 };
@@ -89,9 +96,14 @@ const BOBS27_MODE_RUNS: Record<string, number> = { single: 1, bo3: 3, bo5: 5 };
 // anderen Spielern, nicht am Stueck) - siehe commitTaskVisit/
 // maybeAdvanceTaskRound. catch nutzt dieselbe Maschinerie, aber mit
 // fest 6 Darts (nicht einstellbar) und OHNE "stay on fail".
-const TASK_BASED_FAMILIES = new Set(["checkout_range", "random_checkout", "catch"]);
-const DEFAULT_DARTS_PER_CHECKOUT: Record<string, number> = { checkout_range: 9, random_checkout: 6, catch: 6 };
-const TASK_NOMINAL_FIELD: Record<string, string> = { checkout_range: "level", catch: "level", random_checkout: "remaining" };
+const TASK_BASED_FAMILIES = new Set(["checkout_range", "random_checkout", "catch", "checkout_block"]);
+const DEFAULT_DARTS_PER_CHECKOUT: Record<string, number> = { checkout_range: 9, random_checkout: 6, catch: 6, checkout_block: 6 };
+const TASK_NOMINAL_FIELD: Record<string, string> = {
+  checkout_range: "level",
+  catch: "level",
+  random_checkout: "remaining",
+  checkout_block: "level",
+};
 
 // player_state ist je Familie unterschiedlich geformt - hier bewusst
 // als "irgendein Objekt" typisiert (wie im Python-Original ein plain
@@ -378,6 +390,10 @@ export class MatchEngine {
         return groupingFamily.createPlayerState();
       case "random_segment":
         return randomSegmentFamily.createPlayerState();
+      case "doubles_drill":
+        return doublesDrillFamily.createPlayerState(this.drillVariant());
+      case "checkout_block":
+        return checkoutBlockFamily.createPlayerState(this.settings);
       default:
         throw new Error(`Unknown engine family "${this.familyName}"`);
     }
@@ -494,6 +510,15 @@ export class MatchEngine {
         );
       case "jdc":
         return jdcFamily.applyThrow(state as jdcFamily.JdcPlayerState, visitThrows);
+      case "doubles_drill":
+        return doublesDrillFamily.applyThrow(
+          this.drillVariant(),
+          state as doublesDrillFamily.DoublesDrillPlayerState,
+          visitThrows,
+          doublesDrillFamily.drillSettings(this.settings)
+        );
+      case "checkout_block":
+        return checkoutBlockFamily.applyThrow(state as checkoutBlockFamily.CheckoutBlockPlayerState, visitThrows);
       default:
         throw new Error(`Unknown engine family "${this.familyName}"`);
     }
@@ -543,6 +568,7 @@ export class MatchEngine {
       this.commitTaskVisit(state, result);
       if (this.familyName === "checkout_range") this.maybeFinishCheckoutRange(playerId);
       else if (this.familyName === "catch") this.maybeFinishCatch(playerId);
+      else if (this.familyName === "checkout_block") this.maybeFinishCheckoutBlock();
       this.clearVisit();
       if (!this.finished) this.maybeAdvanceTaskRound();
       if (!this.finished) this.advanceToNextEligiblePlayer();
@@ -578,6 +604,21 @@ export class MatchEngine {
       this.clearVisit();
       this.maybeFinishRandomSegment();
       if (!this.finished) this.advanceToNextUnfinishedSegmentPlayer();
+      return;
+    }
+
+    if (this.familyName === "doubles_drill") {
+      // Jeder Spieler spielt seine Aufnahmen (bzw. bis alle Doppel
+      // geschafft sind), fertige Spieler werden uebersprungen.
+      doublesDrillFamily.resolveVisit(
+        this.drillVariant(),
+        state as doublesDrillFamily.DoublesDrillPlayerState,
+        result as doublesDrillFamily.DoublesDrillThrowResult,
+        this.drillVisitLimit()
+      );
+      this.clearVisit();
+      this.maybeFinishDoublesDrill();
+      if (!this.finished) this.advanceToNextUnfinishedDrillPlayer();
       return;
     }
 
@@ -705,6 +746,8 @@ export class MatchEngine {
     else if (this.familyName === "random_checkout")
       randomCheckoutFamily.resolveAttempt(state as randomCheckoutFamily.RandomCheckoutPlayerState, this.settings, success);
     else if (this.familyName === "catch") catchFamily.resolveAttempt(state as catchFamily.CatchPlayerState, this.settings, success);
+    else if (this.familyName === "checkout_block")
+      checkoutBlockFamily.resolveAttempt(state as checkoutBlockFamily.CheckoutBlockPlayerState, success);
   }
 
   // Startet einen neuen Versuch fuer ALLE Spieler gemeinsam, sobald
@@ -978,6 +1021,63 @@ export class MatchEngine {
     }).id;
   }
 
+  // ------------------------------------------------------------ checkout block (Zehnerblock)
+  private maybeFinishCheckoutBlock(): void {
+    const blocks = checkoutBlockFamily.numberOfBlocks(this.settings);
+    const allDone = this.players.every(
+      (p) => (this.playerStates[p.id] as checkoutBlockFamily.CheckoutBlockPlayerState).blocksCompleted >= blocks
+    );
+    if (!allDone) return;
+    this.finished = true;
+    this.winnerId = this.players.reduce((best, p) => {
+      const a = this.playerStates[p.id];
+      const b = this.playerStates[best.id];
+      if (a.highestLevel !== b.highestLevel) return a.highestLevel > b.highestLevel ? p : best;
+      return a.successfulCheckouts > b.successfulCheckouts ? p : best;
+    }).id;
+  }
+
+  // ------------------------------------------------------------ doubles drills (Hog, Race, Frustration)
+  private drillVariant(): doublesDrillFamily.DrillVariant {
+    const v = this.game.drillVariant;
+    return v === "double_race" || v === "frustration" ? v : "hog";
+  }
+
+  // 0 = ohne Limit (bis alle Doppel geschafft sind).
+  private drillVisitLimit(): number {
+    const raw = Math.round(Number(this.settings.visitLimit ?? 20));
+    return Number.isFinite(raw) && raw >= 0 ? Math.min(200, raw) : 20;
+  }
+
+  private maybeFinishDoublesDrill(): void {
+    const states = this.players.map((p) => this.playerStates[p.id] as doublesDrillFamily.DoublesDrillPlayerState);
+    if (!states.every((s) => s.done)) return;
+    this.finished = true;
+    const variant = this.drillVariant();
+    this.winnerId = this.players.reduce((best, p) =>
+      doublesDrillFamily.rankValue(variant, this.playerStates[p.id] as doublesDrillFamily.DoublesDrillPlayerState) >
+      doublesDrillFamily.rankValue(variant, this.playerStates[best.id] as doublesDrillFamily.DoublesDrillPlayerState)
+        ? p
+        : best
+    ).id;
+  }
+
+  private advanceToNextUnfinishedDrillPlayer(): void {
+    this.advancePlayer();
+    let guard = 0;
+    while ((this.playerStates[this.players[this.activeIndex].id] as doublesDrillFamily.DoublesDrillPlayerState).done && guard < this.players.length) {
+      this.advancePlayer();
+      guard += 1;
+    }
+  }
+
+  // Live-Ergebnis der laufenden Aufnahme (ohne State-Aenderung).
+  private drillLive(): doublesDrillFamily.DoublesDrillThrowResult | null {
+    if (this.familyName !== "doubles_drill") return null;
+    const state = this.playerStates[this.players[this.activeIndex].id];
+    return this.applyThrow(state, this.currentVisitThrows) as doublesDrillFamily.DoublesDrillThrowResult;
+  }
+
   // ------------------------------------------------------------ mehrteilige Runs (Bob's 27, JDC)
   // Wie viele Runs fuer den Match-Sieg noetig sind - "custom" liest die
   // Anzahl aus einer eigenen Einstellung, sonst der feste
@@ -1159,8 +1259,17 @@ export class MatchEngine {
       const idx = Math.min(this.randomTargetIndex, this.randomTargets.length - 1);
       return this.randomTargets.length > 0 ? String(this.randomTargets[idx]) : null;
     }
-    if (this.familyName === "checkout_range" || this.familyName === "catch") {
+    if (this.familyName === "checkout_range" || this.familyName === "catch" || this.familyName === "checkout_block") {
       return String(state.level);
+    }
+    if (this.familyName === "doubles_drill") {
+      const variant = this.drillVariant();
+      const drillState = state as doublesDrillFamily.DoublesDrillPlayerState;
+      // Race: Fenster bleibt die ganze Aufnahme gleich. Hog/Frustration:
+      // Ziel wechselt erst mit dem Commit (Live-Index nur bei Hog, wenn
+      // das Doppel schon geschafft ist, wuerde verwirren) - daher immer
+      // der committete Stand.
+      return doublesDrillFamily.currentTargetLabel(variant, drillState);
     }
     if (this.familyName === "jdc") {
       // Doubles-Phase: das Ziel wechselt bei JEDEM Dart innerhalb der
@@ -1212,7 +1321,7 @@ export class MatchEngine {
   }
 
   private checkoutSuggestion(): string[] | null {
-    const CHECKOUT_SUGGESTION_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch"]);
+    const CHECKOUT_SUGGESTION_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch", "checkout_block"]);
     if (this.pendingConfirmation || !CHECKOUT_SUGGESTION_FAMILIES.has(this.familyName)) return null;
     const activeId = this.players[this.activeIndex].id;
     const remaining = this.liveScore(activeId);
@@ -1248,6 +1357,19 @@ export class MatchEngine {
         current: Math.min(live.index + 1, this.segmentTargets.length),
         total: this.segmentTargets.length,
         label: this.isFixedSegmentMode() ? "DART" : "TARGET",
+      };
+    }
+    if (this.familyName === "doubles_drill") {
+      const state = this.playerStates[this.players[this.activeIndex].id] as doublesDrillFamily.DoublesDrillPlayerState;
+      const limit = this.drillVisitLimit();
+      return { current: state.visits + 1, total: limit > 0 ? limit : null, label: "VISIT" };
+    }
+    if (this.familyName === "checkout_block") {
+      const state = this.playerStates[this.players[this.activeIndex].id] as checkoutBlockFamily.CheckoutBlockPlayerState;
+      return {
+        current: Math.min(state.blocksCompleted + 1, checkoutBlockFamily.numberOfBlocks(this.settings)),
+        total: checkoutBlockFamily.numberOfBlocks(this.settings),
+        label: "BLOCK",
       };
     }
     if (this.familyName !== "random_checkout") return null;
@@ -1287,6 +1409,38 @@ export class MatchEngine {
     };
   }
 
+  // Einzeilige Zusatzinfo fuer die neuen Trainingsspiele (03.12.2026).
+  private drillInfoDisplay(): string | null {
+    if (this.familyName === "checkout_block") {
+      const s = this.playerStates[this.players[this.activeIndex].id] as checkoutBlockFamily.CheckoutBlockPlayerState;
+      const need = checkoutBlockFamily.passMark(s.blockNumbers);
+      return `Block ${checkoutBlockFamily.blockLabel(s.blockStart)} · number ${s.blockIndex + 1} of ${s.blockNumbers.length} · ${s.blockSuccess}/${need} checkouts to move up`;
+    }
+    const live = this.drillLive();
+    if (!live) return null;
+    const variant = this.drillVariant();
+    const state = this.playerStates[this.players[this.activeIndex].id] as doublesDrillFamily.DoublesDrillPlayerState;
+    const total = doublesDrillFamily.drillTargets(variant).length;
+    if (variant === "hog") {
+      const need = doublesDrillFamily.drillSettings(this.settings).requiredHits;
+      return `${live.hitsOnTarget}/${need} hits this visit · ${live.score}/${total} doubles done`;
+    }
+    if (variant === "double_race") {
+      return `One dart per open double · ${total - live.score} doubles left`;
+    }
+    const setup =
+      live.setupOk === null ? "Score 60+ with darts 1 + 2" : live.setupOk ? "60+ done — now the double!" : "No 60+ — dart 3 does not count";
+    return `${setup} · ${state.progress}/${total} doubles`;
+  }
+
+  // Ziel je Dart: nur beim Double Race unterschiedlich (drei Doppel).
+  private aimTargetsDisplay(): string[] | null {
+    if (this.familyName !== "doubles_drill" || this.drillVariant() !== "double_race") return null;
+    const state = this.playerStates[this.players[this.activeIndex].id] as doublesDrillFamily.DoublesDrillPlayerState;
+    const targets = doublesDrillFamily.drillTargets("double_race");
+    return doublesDrillFamily.raceWindow(state).map((i) => doublesDrillFamily.targetLabel(targets[i]));
+  }
+
   toDict(): MatchState {
     const activePlayer = this.players[this.activeIndex];
     return {
@@ -1307,6 +1461,8 @@ export class MatchEngine {
       checkoutSuggestion: this.checkoutSuggestion(),
       attemptInfo: this.attemptInfoDisplay(),
       segmentInfo: this.segmentInfoDisplay(),
+      drillInfo: this.drillInfoDisplay(),
+      aimTargets: this.aimTargetsDisplay(),
       pressureInfo: this.isPressureMode()
         ? {
             dartLimit: this.pressureDartLimit(),
@@ -1364,6 +1520,46 @@ export class MatchEngine {
     };
   }
 
+  // Ergebnis-Zusammenfassung der neuen Trainingsspiele - generisch
+  // (Rangwert, Kurztext, Detailzeilen), damit der Ergebnis-Screen keine
+  // eigene Logik je Spiel braucht.
+  private drillSummary(state: PlayerState): MatchPlayer["drillSummary"] {
+    if (this.familyName === "doubles_drill") {
+      const variant = this.drillVariant();
+      const s = state as doublesDrillFamily.DoublesDrillPlayerState;
+      const total = doublesDrillFamily.drillTargets(variant).length;
+      const progress = variant === "frustration" ? s.bestProgress : s.progress;
+      const rate = s.doubleAttempts > 0 ? Math.round((s.doubleHits / s.doubleAttempts) * 100) : 0;
+      const lines = [
+        `Doubles done: ${progress}/${total}`,
+        `Darts: ${s.totalDarts} in ${s.visits} visits`,
+        `Double hit rate: ${rate}% (${s.doubleHits}/${s.doubleAttempts})`,
+      ];
+      if (variant === "frustration") {
+        lines.push(`Visits with 60+: ${s.visits > 0 ? Math.round((s.setupSuccess / s.visits) * 100) : 0}% (${s.setupSuccess}/${s.visits})`);
+      }
+      return {
+        rankValue: doublesDrillFamily.rankValue(variant, s),
+        resultText: `${progress}/${total} doubles · ${s.totalDarts} darts`,
+        lines,
+      };
+    }
+    if (this.familyName === "checkout_block") {
+      const s = state as checkoutBlockFamily.CheckoutBlockPlayerState;
+      const passed = s.blockResults.filter((b) => b.passed).length;
+      return {
+        rankValue: s.highestLevel * 1000 + s.successfulCheckouts,
+        resultText: `Block ${checkoutBlockFamily.blockLabel(s.highestLevel)} reached`,
+        lines: [
+          `Checkouts: ${s.successfulCheckouts}/${s.attempts} (${s.attempts > 0 ? Math.round((s.successfulCheckouts / s.attempts) * 100) : 0}%)`,
+          `Blocks passed: ${passed}/${s.blockResults.length}`,
+          ...s.blockResults.map((b) => `${checkoutBlockFamily.blockLabel(b.start)}: ${b.success}/${b.total}${b.passed ? " ✓" : ""}`),
+        ],
+      };
+    }
+    return null;
+  }
+
   private playerDisplay(player: MatchPlayerRef): MatchPlayer {
     const state = this.playerStates[player.id];
     return {
@@ -1398,6 +1594,7 @@ export class MatchEngine {
       // verfehlten Ziele im Ergebnis-Screen).
       segmentResults: this.familyName === "random_segment" ? (state.results ?? null) : null,
       segmentTotalTargets: this.familyName === "random_segment" ? this.segmentTargets.length : null,
+      drillSummary: this.drillSummary(state),
       pressure: this.pressurePlayerDisplay(state as x01Family.X01PlayerState),
       pressureSummary: this.isPressureMode()
         ? x01Family.pressureSummary(state as x01Family.X01PlayerState, this.pressureDartLimit(), this.pressureTotalLegs())

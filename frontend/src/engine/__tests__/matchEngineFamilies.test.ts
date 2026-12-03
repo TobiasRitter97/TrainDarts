@@ -926,3 +926,135 @@ describe("x01 / Pressure 501", () => {
     expect(state.players[0].pressureSummary?.avgDartsPerLeg).toBe(9);
   });
 });
+
+// ---------------------------------------------------------------- neue Trainingsspiele (03.12.2026)
+function drillGame(id: string, engineFamily: string, drillVariant?: string): GameDefinition {
+  return {
+    id,
+    name: id,
+    description: "",
+    category: "DOUBLES",
+    icon: "",
+    engineFamily,
+    drillVariant,
+    playerRange: [1, 4],
+    implemented: true,
+    durationModes: [],
+    settingsSchema: [],
+  };
+}
+
+describe("doubles_drill: Hog", () => {
+  const HOG = drillGame("hog", "doubles_drill", "hog");
+
+  it("needs two hits on the same double in one visit to move on", () => {
+    const engine = new MatchEngine("hog1", HOG, [{ id: "solo", name: "Solo" }], { requiredHits: 2, visitLimit: 10 });
+    expect(engine.toDict().target).toBe("D1");
+    throwAndConfirm(engine, ["D1", "S1", "S20"]); // nur 1 Treffer
+    expect(engine.toDict().target).toBe("D1");
+    throwAndConfirm(engine, ["D1", "D1", "S20"]); // 2 Treffer
+    const state = engine.toDict();
+    expect(state.target).toBe("D2");
+    expect(state.players[0].score).toBe(1);
+  });
+
+  it("ends after the visit limit and reports a summary", () => {
+    const engine = new MatchEngine("hog2", HOG, [{ id: "solo", name: "Solo" }], { requiredHits: 1, visitLimit: 2 });
+    throwAndConfirm(engine, ["D1", "S1", "S1"]);
+    throwAndConfirm(engine, ["S2", "D2", "S1"]);
+    const state = engine.toDict();
+    expect(state.finished).toBe(true);
+    expect(state.players[0].drillSummary?.resultText).toBe("2/22 doubles · 6 darts");
+  });
+});
+
+describe("doubles_drill: One Dart Double Race", () => {
+  const RACE = drillGame("double_race", "doubles_drill", "double_race");
+
+  it("crosses off hit doubles from the window of three", () => {
+    const engine = new MatchEngine("race1", RACE, [{ id: "solo", name: "Solo" }], { visitLimit: 0 });
+    let state = engine.toDict();
+    expect(state.target).toBe("D1 · D2 · D3");
+    expect(state.aimTargets).toEqual(["D1", "D2", "D3"]);
+    throwAndConfirm(engine, ["D1", "S5", "D3"]);
+    state = engine.toDict();
+    expect(state.players[0].score).toBe(2);
+    expect(state.aimTargets).toEqual(["D2", "D4", "D5"]);
+  });
+
+  it("plays shorter visits when fewer than three doubles are open and finishes on the bull", () => {
+    const engine = new MatchEngine("race2", RACE, [{ id: "solo", name: "Solo" }], { visitLimit: 0 });
+    for (let start = 1; start <= 19; start += 3) {
+      const labels = [start, start + 1, start + 2].filter((n) => n <= 20).map((n) => `D${n}`);
+      throwAndConfirm(engine, labels.length === 3 ? labels : [...labels, "BULL"]);
+    }
+    const state = engine.toDict();
+    expect(state.players[0].score).toBe(21);
+    expect(state.finished).toBe(true);
+  });
+});
+
+describe("doubles_drill: Frustration", () => {
+  const FRUSTRATION = drillGame("frustration", "doubles_drill", "frustration");
+
+  it("only counts the double after 60+ with the first two darts", () => {
+    const engine = new MatchEngine("fr1", FRUSTRATION, [{ id: "solo", name: "Solo" }], { visitLimit: 10 });
+    throwAndConfirm(engine, ["S20", "S20", "D1"]); // 40 - zaehlt nicht
+    expect(engine.toDict().target).toBe("D1");
+    throwAndConfirm(engine, ["T20", "S5", "D1"]); // 65 - Treffer zaehlt
+    expect(engine.toDict().target).toBe("D2");
+  });
+
+  it("reset penalty sends you back to D1 without 60+", () => {
+    const engine = new MatchEngine("fr2", FRUSTRATION, [{ id: "solo", name: "Solo" }], { visitLimit: 10, penalty: "reset" });
+    throwAndConfirm(engine, ["T20", "T20", "D1"]);
+    throwAndConfirm(engine, ["T20", "T20", "D2"]);
+    expect(engine.toDict().target).toBe("D3");
+    throwAndConfirm(engine, ["S1", "S1", "D3"]);
+    const state = engine.toDict();
+    expect(state.target).toBe("D1");
+    expect(state.players[0].drillSummary?.resultText).toContain("2/20 doubles"); // Bestwert bleibt
+  });
+});
+
+describe("checkout_block", () => {
+  const BLOCK = drillGame("checkout_block", "checkout_block");
+  // Ein-Aufnahme-Checkouts fuer 51-60 (Double Out)
+  const ROUTES: Record<number, string[]> = {
+    51: ["S11", "D20"],
+    52: ["S12", "D20"],
+    53: ["S13", "D20"],
+    54: ["S14", "D20"],
+    55: ["S15", "D20"],
+    56: ["S16", "D20"],
+    57: ["S17", "D20"],
+  };
+
+  it("moves up a block with 7 of 10 checkouts", () => {
+    const engine = new MatchEngine("cb1", BLOCK, [{ id: "solo", name: "Solo" }], {
+      startBlock: 51,
+      dartsPerCheckout: 3,
+      numberOfBlocks: 2,
+    });
+    expect(engine.toDict().target).toBe("51");
+    for (let n = 51; n <= 60; n++) {
+      throwAndConfirm(engine, ROUTES[n] ?? ["S1", "S1", "S1"]);
+    }
+    const state = engine.toDict();
+    expect(state.target).toBe("61");
+    expect(state.attemptInfo?.label).toBe("BLOCK");
+    expect(state.attemptInfo?.current).toBe(2);
+  });
+
+  it("repeats the block when fewer than 7 checkouts", () => {
+    const engine = new MatchEngine("cb2", BLOCK, [{ id: "solo", name: "Solo" }], {
+      startBlock: 51,
+      dartsPerCheckout: 3,
+      numberOfBlocks: 1,
+    });
+    for (let n = 51; n <= 60; n++) throwAndConfirm(engine, n <= 52 ? ROUTES[n] : ["S1", "S1", "S1"]);
+    const state = engine.toDict();
+    expect(state.finished).toBe(true);
+    expect(state.players[0].drillSummary?.lines).toContain("51–60: 2/10");
+  });
+});

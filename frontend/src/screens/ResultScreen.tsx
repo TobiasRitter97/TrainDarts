@@ -5,6 +5,7 @@ type Props = {
   match: MatchState;
   onRematch: () => void;
   onExit: () => void;
+  exitLabel?: string;
 };
 
 // SPEC §33, erste einfache Version: Rangliste + je Spieler die
@@ -13,6 +14,7 @@ type Props = {
 // Random Checkout). REMATCH und GAME HUB genuegen fuer den ersten
 // Durchstich; SAME/CHANGE PLAYERS und OTHER GAME folgen spaeter.
 function rankValue(p: MatchPlayer, setsEnabled: boolean): number {
+  if (p.drillSummary) return p.drillSummary.rankValue;
   if (p.pressureSummary !== null) return p.pressureSummary.points;
   if (setsEnabled) return (p.setsWon ?? 0) * 1000 + (p.legsWon ?? 0);
   // 121: hoechstes erreichtes Level entscheidet, bei Gleichstand
@@ -29,6 +31,7 @@ function rankValue(p: MatchPlayer, setsEnabled: boolean): number {
 // JSX-Bedingungen; als Funktion ist die Reihenfolge (spezifisch vor
 // allgemein) deutlich leichter zu lesen und zu erweitern.
 function resultValueText(p: MatchPlayer, setsEnabled: boolean): string {
+  if (p.drillSummary) return p.drillSummary.resultText;
   if (setsEnabled) return `${p.setsWon} Sets (${p.legsWon} Legs)`;
   if (p.pressureSummary !== null) return `${p.pressureSummary.points}/${p.pressureSummary.maxPoints} points`;
   if (p.segmentResults !== null) {
@@ -43,7 +46,7 @@ function resultValueText(p: MatchPlayer, setsEnabled: boolean): string {
   return "";
 }
 
-export function ResultScreen({ match, onRematch, onExit }: Props) {
+export function ResultScreen({ match, onRematch, onExit, exitLabel }: Props) {
   const setsEnabled = Boolean(match.settings?.setsEnabled);
   const ranked = [...match.players].sort((a, b) => rankValue(b, setsEnabled) - rankValue(a, setsEnabled));
 
@@ -72,10 +75,15 @@ export function ResultScreen({ match, onRematch, onExit }: Props) {
         {ranked.map((p) => (
           <div key={p.id} className="result-stat-card">
             <div className="result-stat-name">{p.name}</div>
+            {p.drillSummary?.lines.map((line) => (
+              <div key={line} className="result-stat-row">
+                {line}
+              </div>
+            ))}
             {p.highestCheckout ? <div className="result-stat-row">Highest Checkout: <b>{p.highestCheckout}</b></div> : null}
-            {p.highestLevel !== null ? <div className="result-stat-row">Highest Level: <b>{p.highestLevel}</b></div> : null}
+            {p.highestLevel !== null && !p.drillSummary ? <div className="result-stat-row">Highest Level: <b>{p.highestLevel}</b></div> : null}
             {p.bestRun !== null && p.bestRun !== undefined ? <div className="result-stat-row">Best Run: <b>{p.bestRun}</b></div> : null}
-            {p.successfulCheckouts !== null && p.attempts ? (
+            {p.successfulCheckouts !== null && p.attempts && !p.drillSummary ? (
               <div className="result-stat-row">
                 Checkout %: <b>{Math.round((p.successfulCheckouts / p.attempts) * 100)}%</b>
               </div>
@@ -111,7 +119,7 @@ export function ResultScreen({ match, onRematch, onExit }: Props) {
           REMATCH
         </button>
         <button className="btn-secondary" onClick={onExit}>
-          GAME HUB
+          {exitLabel ?? "GAME HUB"}
         </button>
       </div>
     </div>

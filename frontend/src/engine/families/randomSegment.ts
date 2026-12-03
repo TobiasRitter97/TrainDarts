@@ -95,7 +95,8 @@ export function targetLabel(target: SegmentTarget): string {
     case "single":
       return `S${target.number}`;
     case "segment":
-      return target.number === 25 ? "Bull" : `${target.number} (all)`;
+      // Ganzes Segment: einfach die Zahl (kurz genug fuer die Dart-Felder).
+      return target.number === 25 ? "Bull" : String(target.number);
   }
 }
 

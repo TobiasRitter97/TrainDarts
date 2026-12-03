@@ -9,8 +9,10 @@ import {
   Clock,
   Crosshair,
   Dice5,
+  Flame,
   Globe,
   Hash,
+  Layers,
   LucideIcon,
   Ruler,
   Shuffle,
@@ -18,6 +20,7 @@ import {
   Target,
   Trophy,
   Users,
+  Zap,
 } from "lucide-react";
 import { GameDefinition } from "./api";
 
@@ -35,6 +38,10 @@ const GAME_ICON_BY_ID: Record<string, LucideIcon> = {
   grouping_championship: Ruler,
   random_segment: Shuffle,
   pressure501: Timer,
+  hog: Flame,
+  double_race: Zap,
+  frustration: Flame,
+  checkout_block: Layers,
 };
 
 export function gameIcon(game: GameDefinition): LucideIcon {

@@ -10,6 +10,7 @@ import { GuestTakeoverScreen } from "./screens/GuestTakeoverScreen";
 import { VerifyEmailScreen } from "./screens/VerifyEmailScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { StatsScreen } from "./screens/StatsScreen";
+import { TrainingScreen } from "./screens/TrainingScreen";
 import { PiSettingsModal } from "./screens/PiSettingsModal";
 import { BoardDebugScreen } from "./screens/BoardDebugScreen";
 import { OnlineLobbyScreen } from "./screens/OnlineLobbyScreen";
@@ -28,8 +29,9 @@ import "./App.css";
 
 type View =
   | { screen: "hub" }
+  | { screen: "training" }
   | { screen: "setup"; gameId: string }
-  | { screen: "local-game"; session: LocalStartInfo; resume?: ResumeInfo }
+  | { screen: "local-game"; session: LocalStartInfo; resume?: ResumeInfo; returnTo?: "training" }
   | { screen: "profiles" }
   | { screen: "stats" }
   | { screen: "board-debug" }
@@ -293,6 +295,7 @@ function SignedInApp({ guest, onLeaveGuest }: { guest: boolean; onLeaveGuest: ()
   // zeigen einfach keinen aktiven Nav-Link an.
   const headerScreen: AppScreen =
     view.screen === "hub" ||
+    view.screen === "training" ||
     view.screen === "online-lobby" ||
     view.screen === "profiles" ||
     view.screen === "stats" ||
@@ -300,7 +303,7 @@ function SignedInApp({ guest, onLeaveGuest }: { guest: boolean; onLeaveGuest: ()
       ? view.screen
       : "other";
 
-  function handleNavigate(screen: "hub" | "online-lobby" | "profiles" | "stats" | "board-debug") {
+  function handleNavigate(screen: "hub" | "training" | "online-lobby" | "profiles" | "stats" | "board-debug") {
     setView({ screen });
   }
 
@@ -341,8 +344,17 @@ function SignedInApp({ guest, onLeaveGuest }: { guest: boolean; onLeaveGuest: ()
             players={view.session.players}
             settings={view.session.settings}
             resume={view.resume}
-            onExit={() => setView({ screen: "hub" })}
+            exitLabel={view.returnTo === "training" ? "BACK TO TRAINING" : undefined}
+            onExit={() => setView({ screen: view.returnTo ?? "hub" })}
             onOpenSettings={() => setShowPiSettings(true)}
+          />
+        )}
+        {view.screen === "training" && (
+          <TrainingScreen
+            onStartGame={(game, player, settings) => {
+              recordGamePlayed(game.id);
+              setView({ screen: "local-game", session: { game, players: [player], settings }, returnTo: "training" });
+            }}
           />
         )}
         {view.screen === "profiles" && <ProfileScreen onBack={() => setView({ screen: "hub" })} />}

@@ -19,7 +19,7 @@ type CorrectionTarget = { mode: "add" } | { mode: "correct"; throwSeq: number };
 // Familien, bei denen auf eine Restpunktzahl gecheckt wird - dort kommt
 // das Ziel pro Dart aus dem Checkout-Weg (matchEngine.checkoutSuggestion),
 // bei allen anderen aus dem aktuellen Ziel (match.target).
-const CHECKOUT_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch"]);
+const CHECKOUT_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch", "checkout_block"]);
 
 export type GameSessionActions = {
   onUndo: () => void;
@@ -46,6 +46,7 @@ type Props = {
   // Aufnahmen nicht korrigieren koennen).
   canAct?: boolean;
   onExit: () => void;
+  exitLabel?: string;
 };
 
 // Kurzer Status der abgeschlossenen Aufnahme (Bust, Checkout ...).
@@ -70,7 +71,7 @@ function pendingStatus(outcome: string | null): string {
 // Spiellogik/Datenfluss (match-Prop, actions-Prop) unveraendert. Nach
 // Erreichen des Dart-Caps (oder Bust/Checkout) friert die Anzeige ein,
 // bis Takeout oder "Next" den State committet.
-export function GameScreenView({ match, game, actions, boardStatus, onOpenSettings, persistsProgress, canAct = true, onExit }: Props) {
+export function GameScreenView({ match, game, actions, boardStatus, onOpenSettings, persistsProgress, canAct = true, onExit, exitLabel }: Props) {
   const [correction, setCorrection] = useState<CorrectionTarget | null>(null);
 
   // Zusatzfenster mit Scheibe/Zahlenraster/MISS/BOUNCER - fuer neue Darts
@@ -78,7 +79,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
   const [showPicker, setShowPicker] = useState(false);
 
   if (match.finished) {
-    return <ResultScreen match={match} onRematch={actions.onRematch} onExit={onExit} />;
+    return <ResultScreen match={match} onRematch={actions.onRematch} onExit={onExit} exitLabel={exitLabel} />;
   }
 
   function handleExit() {
@@ -118,6 +119,8 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
   const aims = darts.map((dart, i) => {
     if (dart || match.pendingConfirmation) return null;
     if (isCheckoutGame) return match.checkoutSuggestion?.[i - thrownCount] ?? null;
+    // Double Race: jeder Dart hat sein eigenes Doppel.
+    if (match.aimTargets) return match.aimTargets[i] ?? null;
     return match.target ?? null;
   });
 
@@ -145,6 +148,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
     );
     infoParts.push(`hit rate ${segmentHitRate(activePlayer)}`);
   }
+  if (match.drillInfo) infoParts.push(match.drillInfo);
   const lastGrouping = activePlayer?.groupingRounds?.[activePlayer.groupingRounds.length - 1];
   if (lastGrouping) {
     infoParts.push(lastGrouping.mm !== null ? `Last round ${lastGrouping.mm.toFixed(1)} mm` : "Last round: no valid coordinates");
@@ -171,7 +175,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
   return (
     <div className="game-screen">
       <div className="game-bar">
-        <button type="button" className="game-bar-back" onClick={handleExit} aria-label="Back to Game Hub">
+        <button type="button" className="game-bar-back" onClick={handleExit} aria-label={exitLabel ? "Back to training" : "Back to Game Hub"}>
           <ArrowLeft size={22} strokeWidth={2.25} />
         </button>
         <div className="game-bar-title">

@@ -9,6 +9,9 @@ type Props = {
   resume?: ResumeInfo;
   onExit: () => void;
   onOpenSettings: () => void;
+  // Beschriftung des Ausgangs auf dem Ergebnis-Screen (Trainingstag:
+  // "BACK TO TRAINING" statt "GAME HUB").
+  exitLabel?: string;
 };
 
 // Duenner Wrapper um GameScreenView: Match-State kommt aus einer lokal
@@ -16,7 +19,7 @@ type Props = {
 // Board verbindet (Phase A/C) und ihren Fortschritt in Firestore
 // persistiert (Phase E, ~/.claude/plans/agile-brewing-wadler.md) - kein
 // eigenes Backend mehr. Wird fuer alle 10 Spiele verwendet.
-export function LocalGameScreen({ game, players, settings, resume, onExit, onOpenSettings }: Props) {
+export function LocalGameScreen({ game, players, settings, resume, onExit, onOpenSettings, exitLabel }: Props) {
   const local = useLocalMatch(game, players, settings, resume);
 
   return (
@@ -27,6 +30,7 @@ export function LocalGameScreen({ game, players, settings, resume, onExit, onOpe
       onOpenSettings={onOpenSettings}
       persistsProgress
       onExit={onExit}
+      exitLabel={exitLabel}
       actions={{
         onUndo: local.undo,
         onAddThrow: local.addThrow,

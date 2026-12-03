@@ -178,6 +178,8 @@ export const PROFILE_OWNED_COLLECTIONS = [{ collection: "matches", arrayField: "
 // Die eigene Profil-Sammlung - hier liegt das Profildokument selbst,
 // sie ist deshalb bewusst NICHT Teil der Liste oben.
 export const PROFILE_COLLECTION = "profiles";
+// Wochenziele des Trainingstags (data/trainingPrefs.ts), ein Dokument je Profil.
+export const TRAINING_PREFS_COLLECTION = "trainingPrefs";
 
 export type DeletionInfo = {
   // Spiele, an denen NUR dieses Profil beteiligt ist - die werden
@@ -250,6 +252,8 @@ export async function deleteProfile(profileId: string): Promise<void> {
     }
   }
 
+  // Wochenziel des Profils (data/trainingPrefs.ts) - Dokument-ID = Profil-ID.
+  batch.delete(doc(collection(col.parent!, TRAINING_PREFS_COLLECTION), profileId));
   batch.delete(doc(col, profileId));
   await batch.commit();
 
@@ -289,7 +293,7 @@ export async function deleteAccount(): Promise<void> {
   if (!user) throw new Error("Not signed in.");
 
   const userDoc = (await profilesCollection()).parent!; // users/{uid}, aus der eigenen Sitzung
-  const collectionsToWipe = [PROFILE_COLLECTION, ...PROFILE_OWNED_COLLECTIONS.map((c) => c.collection)];
+  const collectionsToWipe = [PROFILE_COLLECTION, TRAINING_PREFS_COLLECTION, ...PROFILE_OWNED_COLLECTIONS.map((c) => c.collection)];
 
   const refs: DocumentReference[] = [];
   for (const name of collectionsToWipe) {

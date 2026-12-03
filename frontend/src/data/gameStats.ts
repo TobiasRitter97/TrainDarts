@@ -193,7 +193,7 @@ function checkoutChances(visits: Visit[], startingScore: number, mode: CheckoutM
 // verbraucht sind. computeAttempts() prueft sich unten selbst gegen die
 // Zaehler der Engine, damit die Herleitung nicht unbemerkt abdriftet.
 function visitsPerAttempt(game: GameDefinition, settings: Record<string, unknown>, family: string): number {
-  const familyDefault = family === "random_checkout" || family === "catch" ? 6 : 9;
+  const familyDefault = family === "random_checkout" || family === "catch" || family === "checkout_block" ? 6 : 9;
   const gameDefault = game.dartsPerCheckout ?? familyDefault;
   const darts = Number(settings.dartsPerCheckout ?? gameDefault);
   return Math.max(1, Math.floor(darts / 3));
@@ -514,6 +514,29 @@ function taskFamilyDetail(runs: Replayed[], profileId: string) {
   return { metrics, barGroups: [], missingNote: null };
 }
 
+// Hog / One Dart Double Race / Frustration (03.12.2026).
+function doublesDrillDetail(runs: Replayed[], profileId: string) {
+  let best = 0;
+  let hits = 0;
+  let attempts = 0;
+  let darts = 0;
+  for (const { engine } of runs) {
+    const s = engine.playerStates[profileId] as
+      | { bestProgress?: number; doubleHits?: number; doubleAttempts?: number; totalDarts?: number }
+      | undefined;
+    best = Math.max(best, s?.bestProgress ?? 0);
+    hits += s?.doubleHits ?? 0;
+    attempts += s?.doubleAttempts ?? 0;
+    darts += s?.totalDarts ?? 0;
+  }
+  const metrics: StatMetric[] = [
+    { label: "Best result", value: best > 0 ? `${best} doubles` : "—" },
+    { label: "Double hit rate", value: attempts > 0 ? `${pct(hits, attempts)}%` : "—", hint: `${hits} of ${attempts} darts at the double` },
+    { label: "Darts thrown", value: String(darts) },
+  ];
+  return { metrics, barGroups: [] as StatBarGroup[], missingNote: null };
+}
+
 function randomSegmentDetail(runs: Replayed[], profileId: string) {
   const groupLabels: Record<string, string> = {
     large_single: "Large Singles",
@@ -711,6 +734,8 @@ const DETAIL_BUILDERS: Record<string, DetailBuilder> = {
   random_checkout: randomCheckoutDetail,
   checkout_range: taskFamilyDetail,
   catch: taskFamilyDetail,
+  checkout_block: taskFamilyDetail,
+  doubles_drill: doublesDrillDetail,
   random_segment: randomSegmentDetail,
   accuracy_progression: accuracyProgressionDetail,
   jdc: jdcDetail,
@@ -757,6 +782,10 @@ function resultText(engine: MatchEngine, game: GameDefinition, profileId: string
       return `Level ${s.highestLevel ?? s.level ?? 0}`;
     case "random_segment":
       return `${s.hitTargets ?? 0} targets`;
+    case "doubles_drill":
+      return `${s.bestProgress ?? 0} doubles`;
+    case "checkout_block":
+      return `Block ${s.highestLevel ?? 0}+`;
     case "accuracy_progression":
       return `${s.successfulTargets ?? 0} targets`;
     default:
@@ -802,7 +831,7 @@ export async function computeGameStats(profileId: string, range: TimeRange): Pro
       );
       legsFinished += chance.taken;
       legsPlayed += chance.chances;
-    } else if (["checkout_range", "catch", "random_checkout"].includes(engine.familyName)) {
+    } else if (["checkout_range", "catch", "random_checkout", "checkout_block"].includes(engine.familyName)) {
       const s = engine.playerStates[profileId] as { attempts?: number; successfulCheckouts?: number };
       taskAttempts += s.attempts ?? 0;
       taskSuccess += s.successfulCheckouts ?? 0;

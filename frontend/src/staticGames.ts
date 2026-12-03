@@ -1093,5 +1093,157 @@ export const STATIC_GAMES = [
         "hint": "How many legs the match lasts. Any number from 1 to 20."
       }
     ]
+  },
+  {
+    "id": "hog",
+    "name": "Hog",
+    "description": "Doubles under pressure: hit the same double twice in one visit to move on. D1 to D20, then two bulls.",
+    "category": "DOUBLES",
+    "icon": "🔥",
+    "engineFamily": "doubles_drill",
+    "drillVariant": "hog",
+    "playerRange": [1, 4],
+    "implemented": true,
+    "durationModes": ["visits"],
+    "settingsSchema": [
+      {
+        "key": "requiredHits",
+        "label": "Hits per visit",
+        "type": "select",
+        "options": [
+          { "value": 1, "label": "1 (easy)", "hint": "One hit on the double is enough to move on." },
+          { "value": 2, "label": "2 (standard)", "hint": "Paul Nicholson's rule: two darts in the same double in one visit." },
+          { "value": 3, "label": "3 (hard)", "hint": "All three darts in the double." }
+        ],
+        "default": 2
+      },
+      {
+        "key": "visitLimit",
+        "label": "Visits",
+        "type": "select",
+        "options": [
+          { "value": 10, "label": "10" },
+          { "value": 20, "label": "20" },
+          { "value": 30, "label": "30" },
+          { "value": 0, "label": "Until done", "hint": "No visit limit - play until every double is done." }
+        ],
+        "default": 20,
+        "hint": "How many visits each player gets. Score = doubles done; on a tie, fewer darts win."
+      }
+    ]
+  },
+  {
+    "id": "double_race",
+    "name": "One Dart Double Race",
+    "description": "One dart at each of the three open doubles. Hits are crossed off - pressure on every dart.",
+    "category": "DOUBLES",
+    "icon": "⚡",
+    "engineFamily": "doubles_drill",
+    "drillVariant": "double_race",
+    "playerRange": [1, 4],
+    "implemented": true,
+    "durationModes": ["visits"],
+    "settingsSchema": [
+      {
+        "key": "visitLimit",
+        "label": "Visits",
+        "type": "select",
+        "options": [
+          { "value": 10, "label": "10" },
+          { "value": 20, "label": "20" },
+          { "value": 30, "label": "30" },
+          { "value": 0, "label": "Until done", "hint": "No visit limit - play until every double is done." }
+        ],
+        "default": 0,
+        "hint": "How many visits each player gets. Score = doubles done; on a tie, fewer darts win."
+      }
+    ]
+  },
+  {
+    "id": "frustration",
+    "name": "Frustration",
+    "description": "Score 60+ with your first two darts to earn a shot at the double. Scoring and doubles in one game.",
+    "category": "DOUBLES",
+    "icon": "🔥",
+    "engineFamily": "doubles_drill",
+    "drillVariant": "frustration",
+    "playerRange": [1, 4],
+    "implemented": true,
+    "durationModes": ["visits"],
+    "settingsSchema": [
+      {
+        "key": "penalty",
+        "label": "Penalty without 60+",
+        "type": "select",
+        "options": [
+          { "value": "none", "label": "None", "hint": "No 60+ just means no shot at the double this visit." },
+          { "value": "back_one", "label": "Back one double", "hint": "No 60+ also sends you back one double." },
+          { "value": "reset", "label": "Back to D1", "hint": "No 60+ sends you all the way back to D1 - the hardest rank." }
+        ],
+        "default": "none"
+      },
+      {
+        "key": "visitLimit",
+        "label": "Visits",
+        "type": "select",
+        "options": [
+          { "value": 10, "label": "10" },
+          { "value": 20, "label": "20" },
+          { "value": 30, "label": "30" },
+          { "value": 0, "label": "Until done", "hint": "No visit limit - play until every double is done." }
+        ],
+        "default": 20,
+        "hint": "How many visits each player gets. Score = doubles done; on a tie, fewer darts win."
+      }
+    ]
+  },
+  {
+    "id": "checkout_block",
+    "name": "Checkout Block",
+    "description": "Michael van Gerwen's routine: check out every number of a block (e.g. 51-60). 7 of 10 move you up a block.",
+    "category": "CHECKOUT",
+    "icon": "🧱",
+    "engineFamily": "checkout_block",
+    "playerRange": [1, 4],
+    "implemented": true,
+    "durationModes": ["blocks"],
+    "settingsSchema": [
+      {
+        "key": "startBlock",
+        "label": "Start block",
+        "type": "select",
+        "options": [
+          { "value": 41, "label": "41–50" },
+          { "value": 51, "label": "51–60" },
+          { "value": 61, "label": "61–70" },
+          { "value": 71, "label": "71–80" },
+          { "value": 81, "label": "81–90" },
+          { "value": 91, "label": "91–100" },
+          { "value": 101, "label": "101–110" }
+        ],
+        "default": 51,
+        "hint": "Pass a block with at least 7 of 10 checkouts to move up 10. Otherwise you repeat the block."
+      },
+      {
+        "key": "dartsPerCheckout",
+        "label": "Darts per number",
+        "type": "select",
+        "options": [
+          { "value": 3, "label": "3 darts", "hint": "One visit per number - the strict pro version." },
+          { "value": 6, "label": "6 darts", "hint": "Two visits per number." },
+          { "value": 9, "label": "9 darts", "hint": "Three visits per number - good to start with." }
+        ],
+        "default": 6
+      },
+      {
+        "key": "numberOfBlocks",
+        "label": "Blocks",
+        "type": "number",
+        "default": 3,
+        "min": 1,
+        "max": 10,
+        "hint": "How many blocks of 10 numbers you play."
+      }
+    ]
   }
 ] as unknown as GameDefinition[];

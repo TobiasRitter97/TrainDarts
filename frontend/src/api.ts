@@ -56,6 +56,8 @@ export type GameDefinition = {
   implemented: boolean;
   durationModes: string[];
   settingsSchema: SettingField[];
+  // doubles_drill: welche Variante (hog | double_race | frustration).
+  drillVariant?: string;
   // Familienspezifische Zusatzfelder (nur bei manchen Spielen gesetzt) -
   // targets: feste Zielroute (target_progression, z.B. Bob's 27).
   // catchRange: [von, bis] der Zahlenfolge (catch, z.B. Catch 40).
@@ -117,7 +119,12 @@ export type MatchPlayer = {
   // Trefferquote, Gruppen-Aufschluesselung und die Liste der verfehlten
   // Ziele im Ergebnis-Screen.
   segmentResults:
-    | { label: string; group: "large_single" | "small_single" | "double" | "triple" | "bull"; hit: boolean; dartsUsed: number }[]
+    | {
+        label: string;
+        group: "large_single" | "small_single" | "double" | "triple" | "bull" | "single" | "segment";
+        hit: boolean;
+        dartsUsed: number;
+      }[]
     | null;
   segmentTotalTargets: number | null;
   // Nur bei Pressure 501: Live-Werte fuer das Scoreboard. "diffToGhost"
@@ -153,6 +160,10 @@ export type MatchPlayer = {
     averageBehind: number | null;
     dartLimit: number;
   } | null;
+  // Neue Trainingsspiele (Hog, Double Race, Frustration, Checkout-Block):
+  // generische Endauswertung - Rangwert, Kurztext fuer die Rangliste und
+  // Detailzeilen fuer die Ergebniskarte.
+  drillSummary?: { rankValue: number; resultText: string; lines: string[] } | null;
 };
 
 // "coords" nur gesetzt, wenn das Board echte Koordinaten fuer diesen
@@ -192,6 +203,11 @@ export type MatchState = {
     // Modus "Fixed": remainingDarts = verbleibende Darts insgesamt
     fixed?: boolean;
   } | null;
+  // Neue Trainingsspiele (Hog, Double Race, Frustration, Checkout-
+  // Block): eine Zeile Spielstand-Info, und beim Double Race ein
+  // eigenes Ziel je Dart.
+  drillInfo?: string | null;
+  aimTargets?: string[] | null;
   // Nur bei Pressure 501: Kopfzeilen-Infos (Dart-Limit, Ziel-Average,
   // Out-Modus, Anzahl Legs).
   pressureInfo: {

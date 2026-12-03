@@ -595,6 +595,59 @@ describe("random_segment (Random Segment Training)", () => {
     expect(state.players[0].score).toBe(1);
   });
 
+  // Modus "Fixed" (Tobias-Anforderung 03.12.2026): X Darts auf Zahl Y.
+  function fixedEngine(fixedNumber: number, fixedRing: string, fixedDarts: number): MatchEngine {
+    return new MatchEngine("rs-fixed", GAME, [{ id: "solo", name: "Solo" }], {
+      targetMode: "fixed",
+      fixedNumber,
+      fixedRing,
+      fixedDarts,
+    });
+  }
+
+  it("fixed mode: every dart is one attempt at the same field", () => {
+    const engine = fixedEngine(20, "triple", 6);
+    let state = engine.toDict();
+    expect(state.target).toBe("T20");
+    expect(state.segmentInfo?.remainingDarts).toBe(6);
+    throwAndConfirm(engine, ["T20", "S20", "T20"]);
+    state = engine.toDict();
+    expect(state.target).toBe("T20"); // bleibt immer dasselbe Feld
+    expect(state.players[0].score).toBe(2);
+    expect(state.segmentInfo?.remainingDarts).toBe(3);
+    throwAndConfirm(engine, ["D20", "T1", "T20"]);
+    state = engine.toDict();
+    expect(state.finished).toBe(true);
+    expect(state.players[0].score).toBe(3);
+  });
+
+  it("fixed mode: single counts large AND small single, not double/triple", () => {
+    const engine = fixedEngine(7, "single", 4);
+    segThrow(engine, "S7", "SingleOuter");
+    segThrow(engine, "S7", "SingleInner");
+    segThrow(engine, "D7");
+    engine.confirmVisit();
+    expect(engine.toDict().players[0].score).toBe(2);
+  });
+
+  it("fixed mode: whole segment counts every field of the number", () => {
+    const engine = fixedEngine(20, "segment", 4);
+    throwAndConfirm(engine, ["S20", "D20", "T20"]);
+    segThrow(engine, "S5");
+    engine.confirmVisit();
+    const state = engine.toDict();
+    expect(state.finished).toBe(true);
+    expect(state.players[0].score).toBe(3);
+  });
+
+  it("fixed mode: bull - single is 25, double is bullseye, whole counts both", () => {
+    expect(randomSegmentFamily.fixedTarget(25, "single")).toEqual({ group: "bull", number: 25, multiplier: 1 });
+    expect(randomSegmentFamily.fixedTarget(25, "double")).toEqual({ group: "bull", number: 25, multiplier: 2 });
+    const engine = fixedEngine(25, "segment", 3);
+    throwAndConfirm(engine, ["S25", "BULL", "S20"]);
+    expect(engine.toDict().players[0].score).toBe(2);
+  });
+
   it("never draws the same target twice in a row", () => {
     const pool = randomSegmentFamily.buildTargetPool(["double"]);
     const targets = randomSegmentFamily.generateTargets(pool, 50);

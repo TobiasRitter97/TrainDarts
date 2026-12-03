@@ -521,6 +521,8 @@ function randomSegmentDetail(runs: Replayed[], profileId: string) {
     double: "Doubles",
     triple: "Triples",
     bull: "Bull",
+    single: "Singles",
+    segment: "Whole Segment",
   };
   const byGroup = new Map<string, { ok: number; total: number }>();
   const byLabel = new Map<string, { ok: number; total: number }>();

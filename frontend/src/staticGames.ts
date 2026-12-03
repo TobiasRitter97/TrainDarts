@@ -861,7 +861,79 @@ export const STATIC_GAMES = [
     ],
     "settingsSchema": [
       {
+        "key": "targetMode",
+        "label": "Target Mode",
+        "type": "select",
+        "options": [
+          {
+            "value": "random",
+            "label": "Random",
+            "hint": "A new random segment is drawn for every target."
+          },
+          {
+            "value": "fixed",
+            "label": "Fixed",
+            "hint": "Throw a set number of darts at one segment you choose - every dart counts as hit or miss."
+          }
+        ],
+        "default": "random"
+      },
+      {
+        "key": "fixedNumber",
+        "label": "Number",
+        "type": "select",
+        "showIf": { "key": "targetMode", "equals": "fixed" },
+        "options": [
+          { "value": 1, "label": "1" },
+          { "value": 2, "label": "2" },
+          { "value": 3, "label": "3" },
+          { "value": 4, "label": "4" },
+          { "value": 5, "label": "5" },
+          { "value": 6, "label": "6" },
+          { "value": 7, "label": "7" },
+          { "value": 8, "label": "8" },
+          { "value": 9, "label": "9" },
+          { "value": 10, "label": "10" },
+          { "value": 11, "label": "11" },
+          { "value": 12, "label": "12" },
+          { "value": 13, "label": "13" },
+          { "value": 14, "label": "14" },
+          { "value": 15, "label": "15" },
+          { "value": 16, "label": "16" },
+          { "value": 17, "label": "17" },
+          { "value": 18, "label": "18" },
+          { "value": 19, "label": "19" },
+          { "value": 20, "label": "20" },
+          { "value": 25, "label": "Bull" }
+        ],
+        "default": 20
+      },
+      {
+        "key": "fixedRing",
+        "label": "Field",
+        "type": "select",
+        "showIf": { "key": "targetMode", "equals": "fixed" },
+        "options": [
+          { "value": "single", "label": "Single", "hint": "Only the single field counts - large and small single both count. At Bull: the outer bull (25)." },
+          { "value": "double", "label": "Double", "hint": "Only the double counts. At Bull: the bullseye (50)." },
+          { "value": "triple", "label": "Triple", "hint": "Only the triple counts. Bull has no triple - there the whole bull counts." },
+          { "value": "segment", "label": "Whole Segment", "hint": "Every hit in the segment counts - single, double or triple. At Bull: 25 and bullseye." }
+        ],
+        "default": "triple"
+      },
+      {
+        "key": "fixedDarts",
+        "label": "Darts",
+        "type": "number",
+        "default": 30,
+        "min": 3,
+        "max": 99,
+        "showIf": { "key": "targetMode", "equals": "fixed" },
+        "hint": "How many darts you throw at the segment. Any number from 3 to 99."
+      },
+      {
         "key": "numberOfTargets",
+        "showIf": { "key": "targetMode", "equals": "random" },
         "label": "Number of Targets",
         "type": "select",
         "options": [
@@ -887,6 +959,7 @@ export const STATIC_GAMES = [
       },
       {
         "key": "dartsPerTarget",
+        "showIf": { "key": "targetMode", "equals": "random" },
         "label": "Darts per Target",
         "type": "select",
         "options": [
@@ -910,6 +983,7 @@ export const STATIC_GAMES = [
       },
       {
         "key": "targetPool",
+        "showIf": { "key": "targetMode", "equals": "random" },
         "label": "Target Pool",
         "type": "multiselect",
         "options": [

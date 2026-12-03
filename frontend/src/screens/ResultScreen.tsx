@@ -124,6 +124,8 @@ const SEGMENT_GROUP_LABELS: Record<string, string> = {
   double: "Doubles",
   triple: "Triples",
   bull: "Bull",
+  single: "Singles",
+  segment: "Whole Segment",
 };
 
 // Endauswertung fuer Random Segment Training (Tobias-Anforderung
@@ -141,15 +143,24 @@ function SegmentSummary({ player }: { player: MatchPlayer }) {
 
   const groups = Array.from(new Set(results.map((r) => r.group)));
   const missed = results.filter((r) => !r.hit);
+  // Gleiche Ziele zusammenfassen ("T20 ×12") - im Modus "Fixed" ist
+  // jedes Ziel dasselbe Feld, die Liste waere sonst endlos.
+  const missedCounts = new Map<string, number>();
+  for (const r of missed) missedCounts.set(r.label, (missedCounts.get(r.label) ?? 0) + 1);
+  const missedText = [...missedCounts.entries()].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join(", ");
+  // Bei 1 Dart pro Ziel ist "Ø Darts pro Treffer" immer 1,0 - ohne Aussage.
+  const oneDartPerTarget = results.every((r) => r.dartsUsed === 1);
 
   return (
     <>
       <div className="result-stat-row">
         Hit Rate: <b>{hitRate}%</b> ({hits.length}/{total})
       </div>
-      <div className="result-stat-row">
-        Ø Darts per hit target: <b>{dartsPerHit}</b>
-      </div>
+      {!oneDartPerTarget && (
+        <div className="result-stat-row">
+          Ø Darts per hit target: <b>{dartsPerHit}</b>
+        </div>
+      )}
       {groups.map((group) => {
         const inGroup = results.filter((r) => r.group === group);
         const groupHits = inGroup.filter((r) => r.hit).length;
@@ -165,7 +176,7 @@ function SegmentSummary({ player }: { player: MatchPlayer }) {
       })}
       {missed.length > 0 && (
         <div className="result-stat-row result-missed-targets">
-          Missed: <b>{missed.map((r) => r.label).join(", ")}</b>
+          Missed: <b>{missedText}</b>
         </div>
       )}
     </>

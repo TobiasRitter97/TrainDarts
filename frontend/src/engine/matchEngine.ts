@@ -272,6 +272,14 @@ export class MatchEngine {
   // (im MATCH_STARTED-Event festgehalten), damit alle Spieler dieselbe
   // Reihenfolge bekommen und ein Resume nach Neustart identisch ist.
   private generateSegmentTargets(): randomSegmentFamily.SegmentTarget[] {
+    if (this.isFixedSegmentMode()) {
+      const fixedNumber = Number(this.settings.fixedNumber ?? 20);
+      const number = fixedNumber === 25 || (fixedNumber >= 1 && fixedNumber <= 20) ? fixedNumber : 20;
+      const ringRaw = String(this.settings.fixedRing ?? "triple");
+      const ring = (["single", "double", "triple", "segment"].includes(ringRaw) ? ringRaw : "triple") as randomSegmentFamily.FixedRing;
+      const darts = Math.min(99, Math.max(1, Math.round(Number(this.settings.fixedDarts ?? 30)) || 30));
+      return randomSegmentFamily.fixedTargets(number, ring, darts);
+    }
     const groups = this.segmentPoolGroups();
     const count = Number(this.settings.numberOfTargets ?? 20);
     return randomSegmentFamily.generateTargets(randomSegmentFamily.buildTargetPool(groups), Math.max(1, count));
@@ -286,10 +294,17 @@ export class MatchEngine {
     return groups.length > 0 ? groups : ["large_single", "double", "triple"];
   }
 
+  // Modus "Fixed" (X Darts auf Zahl Y). Fehlt die Einstellung (aeltere
+  // Matches), ist es der bisherige Zufallsmodus.
+  private isFixedSegmentMode(): boolean {
+    return this.familyName === "random_segment" && this.settings.targetMode === "fixed";
+  }
+
   // 0 = unbegrenzt ("Ziel bleibt offen, bis es getroffen wurde", siehe
   // randomSegment.UNLIMITED_DARTS). Ungueltige/fehlende Werte fallen auf
   // den Default 3 zurueck, damit nie versehentlich "unbegrenzt" entsteht.
   private segmentDartsPerTarget(): number {
+    if (this.isFixedSegmentMode()) return 1; // jeder Dart = ein Ziel
     const raw = this.settings.dartsPerTarget;
     if (raw === undefined || raw === null) return 3;
     const value = Number(raw);
@@ -1232,7 +1247,7 @@ export class MatchEngine {
       return {
         current: Math.min(live.index + 1, this.segmentTargets.length),
         total: this.segmentTargets.length,
-        label: "TARGET",
+        label: this.isFixedSegmentMode() ? "DART" : "TARGET",
       };
     }
     if (this.familyName !== "random_checkout") return null;
@@ -1253,6 +1268,16 @@ export class MatchEngine {
     if (!live || live.index >= this.segmentTargets.length) return null;
     const next = this.segmentTargets[live.index + 1];
     const budget = this.segmentDartsPerTarget();
+    if (this.isFixedSegmentMode()) {
+      // Immer dasselbe Ziel - statt "1 Dart fuer dieses Ziel" zaehlen
+      // hier die insgesamt verbleibenden Darts.
+      return {
+        remainingDarts: this.segmentTargets.length - live.index,
+        dartsOnTarget: 0,
+        nextTarget: null,
+        fixed: true,
+      };
+    }
     return {
       // Bei unbegrenztem Budget gibt es kein "verbleibend" - dann zeigt
       // die Oberflaeche stattdessen die bereits verbrauchten Darts.

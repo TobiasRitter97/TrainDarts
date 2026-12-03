@@ -24,7 +24,18 @@
 // Event-Log, siehe matchEngine.ts).
 import { Segment } from "../scoring";
 
-export type SegmentTargetGroup = "large_single" | "small_single" | "double" | "triple" | "bull";
+// "single" und "segment" gibt es nur im Modus "Fixed" (Tobias-Anforderung
+// 03.12.2026: "X Darts auf Zahl Y"): "single" = jede Single der Zahl
+// (gross ODER klein), "segment" = jeder Treffer in der Zahl (S/D/T bzw.
+// bei Bull 25 und Bullseye).
+export type SegmentTargetGroup =
+  | "large_single"
+  | "small_single"
+  | "double"
+  | "triple"
+  | "bull"
+  | "single"
+  | "segment";
 
 export type SegmentTarget = {
   group: SegmentTargetGroup;
@@ -59,6 +70,8 @@ export const GROUP_LABELS: Record<SegmentTargetGroup, string> = {
   double: "Double",
   triple: "Triple",
   bull: "Bull",
+  single: "Single",
+  segment: "Segment",
 };
 
 export function createPlayerState(): RandomSegmentPlayerState {
@@ -79,6 +92,10 @@ export function targetLabel(target: SegmentTarget): string {
       return `Small ${target.number}`;
     case "bull":
       return target.multiplier === 2 ? "Bullseye" : "25";
+    case "single":
+      return `S${target.number}`;
+    case "segment":
+      return target.number === 25 ? "Bull" : `${target.number} (all)`;
   }
 }
 
@@ -122,6 +139,31 @@ export function generateTargets(pool: SegmentTarget[], count: number): SegmentTa
   return targets;
 }
 
+export type FixedRing = "single" | "double" | "triple" | "segment";
+
+// Modus "Fixed": X Darts auf EIN gewaehltes Feld. Umgesetzt als Sequenz
+// aus X identischen Zielen mit je 1 Dart Budget - so bleibt die ganze
+// Engine (Replay, Korrektur, Fairness, Auswertung) unveraendert, und
+// jeder Dart ist genau ein Treffer oder Fehlwurf.
+// Bull: Single = aeusserer Bull (25), Double = Bullseye, Triple gibt es
+// nicht -> dann zaehlt der ganze Bull (wie "segment").
+export function fixedTarget(number: number, ring: FixedRing): SegmentTarget {
+  if (number === 25) {
+    if (ring === "single") return { group: "bull", number: 25, multiplier: 1 };
+    if (ring === "double") return { group: "bull", number: 25, multiplier: 2 };
+    return { group: "segment", number: 25, multiplier: 0 };
+  }
+  if (ring === "double") return { group: "double", number, multiplier: 2 };
+  if (ring === "triple") return { group: "triple", number, multiplier: 3 };
+  if (ring === "single") return { group: "single", number, multiplier: 1 };
+  return { group: "segment", number, multiplier: 0 };
+}
+
+export function fixedTargets(number: number, ring: FixedRing, darts: number): SegmentTarget[] {
+  const target = fixedTarget(number, ring);
+  return Array.from({ length: darts }, () => ({ ...target }));
+}
+
 // Treffer-Pruefung. Nummer muss immer stimmen; bei Doppel/Triple/Bull
 // reicht zusaetzlich der multiplier (eindeutig). Grosse vs. kleine
 // Single ist NUR ueber das bed unterscheidbar - fehlt das bed (manuell
@@ -131,6 +173,8 @@ export function generateTargets(pool: SegmentTarget[], count: number): SegmentTa
 // echten Treffer nicht faelschlich zum Fehlwurf machen wollen.
 export function matchesTarget(segment: Segment, target: SegmentTarget): boolean {
   if (segment.number !== target.number) return false;
+  if (target.group === "segment") return segment.multiplier >= 1;
+  if (target.group === "single") return segment.multiplier === 1;
   if (target.group === "bull") return segment.multiplier === target.multiplier;
   if (target.group === "double") return segment.multiplier === 2;
   if (target.group === "triple") return segment.multiplier === 3;

@@ -51,7 +51,7 @@ export function SegmentedControl({ label, options, value, onChange, multi = fals
     <div className="setting-block">
       <div className="setting-block-label">{label}</div>
       <div
-        className={`segmented ${options.length > 4 ? "segmented-grid" : ""}`}
+        className={`segmented ${options.length > 10 ? "segmented-grid segmented-compact" : options.length > 4 ? "segmented-grid" : ""}`}
         role={multi ? "group" : "radiogroup"}
         aria-label={label}
         style={options.length <= 4 ? { gridTemplateColumns: `repeat(${options.length}, 1fr)` } : undefined}

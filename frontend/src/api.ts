@@ -185,7 +185,13 @@ export type MatchState = {
   // Vorschau auf das naechste Ziel. remainingDarts ist null, wenn das
   // Budget unbegrenzt ist ("Ziel bleibt offen, bis getroffen") - dann
   // ist dartsOnTarget die sinnvolle Anzeige.
-  segmentInfo: { remainingDarts: number | null; dartsOnTarget: number; nextTarget: string | null } | null;
+  segmentInfo: {
+    remainingDarts: number | null;
+    dartsOnTarget: number;
+    nextTarget: string | null;
+    // Modus "Fixed": remainingDarts = verbleibende Darts insgesamt
+    fixed?: boolean;
+  } | null;
   // Nur bei Pressure 501: Kopfzeilen-Infos (Dart-Limit, Ziel-Average,
   // Out-Modus, Anzahl Legs).
   pressureInfo: {

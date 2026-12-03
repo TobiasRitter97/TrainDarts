@@ -140,7 +140,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
     const left = match.segmentInfo.remainingDarts;
     infoParts.push(
       left !== null
-        ? `${left} ${left === 1 ? "dart" : "darts"} left for this target`
+        ? `${left} ${left === 1 ? "dart" : "darts"} left${match.segmentInfo.fixed ? "" : " for this target"}`
         : `${match.segmentInfo.dartsOnTarget} ${match.segmentInfo.dartsOnTarget === 1 ? "dart" : "darts"} on this target`
     );
     infoParts.push(`hit rate ${segmentHitRate(activePlayer)}`);

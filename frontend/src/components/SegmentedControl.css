@@ -39,6 +39,12 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 
+/* Viele kurze Optionen (z.B. Zahlen 1-20 + Bull im Modus "Fixed" von
+   Random Segment Training) - schmalere Kacheln statt 21 breiter Zeilen. */
+.segmented-compact {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+
 .segment {
   min-height: var(--touch-min);
   padding: var(--sp-2) var(--sp-3);

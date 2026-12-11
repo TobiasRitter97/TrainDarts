@@ -198,7 +198,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
             )}
           </span>
         </div>
-        <GameBoardStatus boardStatus={boardStatus} onOpenSettings={onOpenSettings} />
+        <GameBoardStatus boardStatus={boardStatus} onOpenSettings={onOpenSettings} showControls={match.engineFamily === "all_checkouts"} />
       </div>
 
       <div className="game-screen-body">

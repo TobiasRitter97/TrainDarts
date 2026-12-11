@@ -62,7 +62,7 @@ describe("all_checkouts engine", () => {
     const engine = new MatchEngine("ac1", GAME, PLAYERS, { checkoutMode: "double_out" });
     const state = engine.toDict();
     expect(state.target).toBe("2");
-    expect(state.attemptInfo?.label).toBe("ROUND");
+    expect(state.attemptInfo?.label).toBe("CHECKOUT");
     expect(state.attemptInfo?.current).toBe(1);
   });
 

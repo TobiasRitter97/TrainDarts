@@ -55,6 +55,29 @@ Diese Fakten wurden am echten Board gemessen und sind verbindlich:
 - Funktionierender Referenzcode: `docs/reference/darts_web.py`
   (der Prototyp — Doppel-Training mit Web-UI, läuft auf dem Pi).
 
+### Neues Nachrichtenformat (Board Manager 2.2.0, Autodarts Desktop)
+
+Gemessen am 11.12.2026 aus einem echten "Copy report" (Board Test) eines
+Macs mit Autodarts Desktop, Board Manager 2.2.0 - dort erkannte die App
+keine Wuerfe mehr, obwohl "Board Connected" angezeigt wurde. Unterschiede
+zum aelteren Format oben (Pi, 1.0.x):
+
+- Event-Namen in camelCase: `throwDetected`, `takeoutStarted`,
+  `takeoutFinished` (statt "Throw detected" usw.). `status` ebenfalls
+  camelCase (`throw`, `takeout`, `takeoutInProgress`).
+- Wurf flach statt verschachtelt: `segmentNumber`, `multiplier`,
+  `segmentName` (z.B. "S20"), `points`, `bed` (camelCase, z.B.
+  `singleInner`), `coordsX`, `coordsY`, dazu `failed`, `bouncer`,
+  `cheated`, `method`.
+- Wie bisher: jedes Event wiederholt das KOMPLETTE `throws`-Array,
+  `takeoutFinished` leert es.
+- NICHT gemessen (bisher nur angenommen: number 0 oder multiplier 0 =
+  Fehlwurf, Bullseye = segmentNumber 25 / multiplier 2): das genaue
+  Format bei Fehlwurf und Bull im neuen Format.
+
+`frontend/src/board/autodartsAdapter.ts` versteht beide Formate und
+bringt sie auf dieselbe interne Form (Tests: `board/__tests__`).
+
 ### Verifizierte Board-Manager-REST-API (Start/Stop/Reset)
 
 Zusätzlich zur WebSocket-Schnittstelle bietet der Board Manager eine

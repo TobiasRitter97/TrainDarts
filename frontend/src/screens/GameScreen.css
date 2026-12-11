@@ -120,6 +120,33 @@
   }
 }
 
+/* All Checkouts Challenge: Kreidetafel als dritte Spalte am rechten
+   Rand. Unter 980px (eine Spalte) steht sie als niedriger Streifen am
+   Ende. */
+.game-screen-body.with-chalk {
+  grid-template-columns: minmax(450px, 1.2fr) minmax(200px, 1fr) minmax(170px, 0.6fr);
+}
+
+.game-screen-chalk {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.game-screen-chalk > .chalk-board {
+  flex: 1 1 auto;
+  max-height: 80vh;
+}
+
+@media (max-width: 980px) {
+  .game-screen-body.with-chalk {
+    grid-template-columns: 1fr;
+  }
+  .game-screen-chalk > .chalk-board {
+    max-height: 240px;
+  }
+}
+
 .game-screen-left {
   display: flex;
   flex-direction: column;
@@ -487,7 +514,8 @@
   }
 
   .game-screen-left,
-  .game-screen-right {
+  .game-screen-right,
+  .game-screen-chalk {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;

@@ -207,6 +207,9 @@ export type MatchState = {
   // Block): eine Zeile Spielstand-Info, und beim Double Race ein
   // eigenes Ziel je Dart.
   drillInfo?: string | null;
+  // Nur bei der All Checkouts Challenge: bisher gecheckte Werte mit
+  // Dart-Weg und Spieler (aelteste zuerst), sonst null.
+  checkoutLog?: { value: number; route: string[]; playerId: string; playerName: string }[] | null;
   aimTargets?: string[] | null;
   // Nur bei Pressure 501: Kopfzeilen-Infos (Dart-Limit, Ziel-Average,
   // Out-Modus, Anzahl Legs).

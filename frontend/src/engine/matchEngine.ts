@@ -1420,7 +1420,7 @@ export class MatchEngine {
     if (this.familyName === "all_checkouts") {
       const state = this.playerStates[this.players[this.activeIndex].id] as allCheckoutsFamily.AllCheckoutsPlayerState;
       const values = this.allCheckoutValues();
-      return { current: Math.min(state.roundIndex + 1, values.length), total: values.length, label: "ROUND" };
+      return { current: Math.min(state.roundIndex + 1, values.length), total: values.length, label: "CHECKOUT" };
     }
     if (this.familyName === "checkout_block") {
       const state = this.playerStates[this.players[this.activeIndex].id] as checkoutBlockFamily.CheckoutBlockPlayerState;

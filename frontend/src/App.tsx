@@ -20,6 +20,7 @@ import * as matchesDb from "./data/matches";
 import * as profilesDb from "./data/profiles";
 import { recordGamePlayed } from "./data/localPrefs";
 import { ResumeInfo } from "./engine/useLocalMatch";
+import { isSaveable } from "./engine/savedGames";
 import { authReady, firebaseConfigError, logout, observeAuth, signedInUser, unverifiedUser } from "./data/firebase";
 import { guestDataSummary, isGuest, leaveGuestMode } from "./data/guestStore";
 import { PrivacyScreen } from "./screens/PrivacyScreen";
@@ -286,7 +287,10 @@ function SignedInApp({ guest, onLeaveGuest }: { guest: boolean; onLeaveGuest: ()
   async function handleAbandon() {
     if (!pendingResume) return;
     setShowResumeModal(false);
-    await matchesDb.setStatus(pendingResume.matchId, "abandoned");
+    // Speicherbare Spiele (Checkout Challenge) werden nicht verworfen,
+    // sondern unter "Open games" im Spiel selbst aufgehoben.
+    const saveable = isSaveable(STATIC_GAMES.find((g) => g.id === pendingResume.gameId));
+    await matchesDb.setStatus(pendingResume.matchId, saveable ? "saved" : "abandoned");
     setPendingResume(null);
   }
 
@@ -404,7 +408,7 @@ function SignedInApp({ guest, onLeaveGuest }: { guest: boolean; onLeaveGuest: ()
                 Resume
               </button>
               <button className="btn-secondary" onClick={handleAbandon}>
-                Discard
+                {isSaveable(STATIC_GAMES.find((g) => g.id === pendingResume.gameId)) ? "Save for later" : "Discard"}
               </button>
             </div>
           </div>

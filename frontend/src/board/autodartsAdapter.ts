@@ -8,8 +8,86 @@
 
 export type BoardStatus = "connected" | "reconnecting" | "disconnected";
 
-export type Segment = { number: number; multiplier: number };
+export type Segment = { number: number; multiplier: number; bed?: string };
 export type RawThrow = { segment: Segment; coords?: { x: number; y: number } };
+
+// Der Board Manager hat zwei Nachrichtenformate:
+// - aelter (z.B. 1.0.x, Pi): event "Throw detected", Wurf mit
+//   segment.number / segment.multiplier / segment.bed / coords.x / coords.y
+// - neuer (gemessen an Autodarts Desktop, Board Manager 2.2.0, am
+//   11.12.2026): event "throwDetected", Wurf flach mit segmentNumber /
+//   multiplier / segmentName / bed ("singleInner") / coordsX / coordsY
+// Beide werden hier auf dieselbe interne Form (RawThrow) gebracht, damit
+// der Rest der App nichts vom Format wissen muss.
+
+// "Throw detected", "throwDetected" und "THROW_DETECTED" -> "throwdetected".
+export function normalizeEventName(raw: unknown): string {
+  return typeof raw === "string" ? raw.replace(/[^a-z]/gi, "").toLowerCase() : "";
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+// Notnagel, falls ein Board Manager nur den Namen schickt ("S20", "D16",
+// "T19", "Bull", "25").
+function segmentFromName(name: unknown): { number: number; multiplier: number } | null {
+  if (typeof name !== "string") return null;
+  const upper = name.trim().toUpperCase();
+  const m = /^([SDT])(\d{1,2})$/.exec(upper);
+  if (m) return { number: Number(m[2]), multiplier: ({ S: 1, D: 2, T: 3 } as Record<string, number>)[m[1]] };
+  if (upper === "BULL" || upper === "BULLSEYE" || upper === "DBULL") return { number: 25, multiplier: 2 };
+  if (upper === "25" || upper === "SBULL") return { number: 25, multiplier: 1 };
+  return null;
+}
+
+// "singleInner" -> "SingleInner" (die App vergleicht gegen die alten,
+// grossgeschriebenen Werte, siehe CLAUDE.md "Verifizierte Werte von
+// segment.bed").
+function normalizeBed(bed: unknown): string | undefined {
+  return typeof bed === "string" && bed.length > 0 ? bed.charAt(0).toUpperCase() + bed.slice(1) : undefined;
+}
+
+// Wandelt einen Wurf aus beiden Formaten in RawThrow um. Ein Fehlwurf
+// hat number 0 oder multiplier 0 (-> Label "MISS").
+export function normalizeThrow(raw: unknown): RawThrow | null {
+  if (!raw || typeof raw !== "object") return null;
+  const t = raw as Record<string, unknown>;
+
+  // Altes Format
+  if (t.segment && typeof t.segment === "object") {
+    const seg = t.segment as Record<string, unknown>;
+    const coords = t.coords as { x?: unknown; y?: unknown } | undefined;
+    const x = finiteNumber(coords?.x);
+    const y = finiteNumber(coords?.y);
+    return {
+      segment: {
+        number: finiteNumber(seg.number) ?? 0,
+        multiplier: finiteNumber(seg.multiplier) ?? 0,
+        bed: normalizeBed(seg.bed),
+      },
+      coords: x !== null && y !== null ? { x, y } : undefined,
+    };
+  }
+
+  // Neues Format
+  let number = finiteNumber(t.segmentNumber);
+  let multiplier = finiteNumber(t.multiplier);
+  if (number === null || multiplier === null) {
+    const fromName = segmentFromName(t.segmentName);
+    if (fromName) {
+      number = fromName.number;
+      multiplier = fromName.multiplier;
+    }
+  }
+  if (number === null && multiplier === null && t.coordsX === undefined) return null;
+  const x = finiteNumber(t.coordsX);
+  const y = finiteNumber(t.coordsY);
+  return {
+    segment: { number: number ?? 0, multiplier: multiplier ?? 0, bed: normalizeBed(t.bed) },
+    coords: x !== null && y !== null ? { x, y } : undefined,
+  };
+}
 
 export function throwLabel(segment: Segment | undefined | null): string {
   const number = segment?.number ?? 0;
@@ -190,7 +268,7 @@ export class AutodartsAdapter {
   }
 
   private handleMessage(message: string): void {
-    let data: { type?: string; data?: { event?: string; throws?: RawThrow[] } };
+    let data: { type?: string; data?: { event?: unknown; throws?: unknown } };
     try {
       data = JSON.parse(message);
     } catch {
@@ -198,14 +276,15 @@ export class AutodartsAdapter {
     }
     if (data?.type !== "state") return;
     const d = data.data ?? {};
-    const eventName = d.event;
-    if (eventName === "Takeout finished") {
+    const eventName = normalizeEventName(d.event);
+    if (eventName === "takeoutfinished") {
       this.seenThrows = 0;
       this.callbacks.onTakeout?.();
       return;
     }
-    if (eventName === "Throw detected") {
-      const throws = d.throws ?? [];
+    if (eventName === "throwdetected") {
+      const rawThrows = Array.isArray(d.throws) ? d.throws : [];
+      const throws = rawThrows.map(normalizeThrow).filter((t): t is RawThrow => t !== null);
       for (const t of throws.slice(this.seenThrows)) {
         this.callbacks.onThrow?.(throwLabel(t.segment), t);
       }

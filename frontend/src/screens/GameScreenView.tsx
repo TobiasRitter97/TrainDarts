@@ -19,7 +19,7 @@ type CorrectionTarget = { mode: "add" } | { mode: "correct"; throwSeq: number };
 // Familien, bei denen auf eine Restpunktzahl gecheckt wird - dort kommt
 // das Ziel pro Dart aus dem Checkout-Weg (matchEngine.checkoutSuggestion),
 // bei allen anderen aus dem aktuellen Ziel (match.target).
-const CHECKOUT_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch", "checkout_block"]);
+const CHECKOUT_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch", "checkout_block", "all_checkouts"]);
 
 export type GameSessionActions = {
   onUndo: () => void;

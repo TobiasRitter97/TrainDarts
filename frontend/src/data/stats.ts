@@ -22,7 +22,7 @@ export { PRIMARY_METRIC };
 // (Checkout %, Average Checkout Darts, Highest Checkout, Scoring
 // Average) - Aufnahmen aus anderen Familien wuerden diese Kennzahlen
 // sonst verwaessern.
-export const CHECKOUT_FAMILIES = new Set(["x01", "checkout_range", "catch", "random_checkout", "checkout_block"]);
+export const CHECKOUT_FAMILIES = new Set(["x01", "checkout_range", "catch", "random_checkout", "checkout_block", "all_checkouts"]);
 
 function pct(part: number, whole: number): number | null {
   return whole ? Math.round((part / whole) * 1000) / 10 : null;

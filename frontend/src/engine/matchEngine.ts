@@ -18,6 +18,7 @@ import { throwLabel } from "../board/autodartsAdapter";
 import { GameDefinition, MatchPlayer, MatchState, MatchThrow } from "../api";
 import { suggestRoute } from "./checkout";
 import * as accuracyProgressionFamily from "./families/accuracyProgression";
+import * as allCheckoutsFamily from "./families/allCheckouts";
 import * as catchFamily from "./families/catch";
 import * as checkoutBlockFamily from "./families/checkoutBlock";
 import * as doublesDrillFamily from "./families/doublesDrill";
@@ -70,6 +71,7 @@ const FORCES_VISIT_END: Record<string, Set<string>> = {
   // Race: weniger als 3 offene Doppel = kuerzere Aufnahme ("visit_done").
   doubles_drill: new Set(["player_done", "visit_done"]),
   checkout_block: new Set(["bust", "checkout"]),
+  all_checkouts: new Set(["bust", "checkout"]),
 };
 
 const COUNTDOWN_FIELD: Record<string, string> = {
@@ -83,6 +85,7 @@ const COUNTDOWN_FIELD: Record<string, string> = {
   random_segment: "hitTargets",
   doubles_drill: "progress",
   checkout_block: "attemptRemaining",
+  all_checkouts: "attemptRemaining",
 };
 
 const X01_MATCH_MODE_LEGS: Record<string, number> = { "1_leg": 1, bo3: 2, bo5: 3, bo7: 4 };
@@ -394,9 +397,28 @@ export class MatchEngine {
         return doublesDrillFamily.createPlayerState(this.drillVariant());
       case "checkout_block":
         return checkoutBlockFamily.createPlayerState(this.settings);
+      case "all_checkouts":
+        return allCheckoutsFamily.createPlayerState(this.allCheckoutValues());
       default:
         throw new Error(`Unknown engine family "${this.familyName}"`);
     }
+  }
+
+  // Gueltige Checkout-Werte des gewaehlten Modus (berechnet, siehe
+  // families/allCheckouts.ts) - leer fuer alle anderen Familien.
+  private allCheckoutValues(): number[] {
+    return allCheckoutsFamily.checkoutValues(allCheckoutsFamily.normalizeMode(this.settings.checkoutMode));
+  }
+
+  // Sieger der All Checkouts Challenge: die meisten gecheckten Runden, bei
+  // Gleichstand die wenigsten Versuche.
+  private allCheckoutsWinner(): string {
+    return this.players.reduce((best, p) => {
+      const a = this.playerStates[p.id] as allCheckoutsFamily.AllCheckoutsPlayerState;
+      const b = this.playerStates[best.id] as allCheckoutsFamily.AllCheckoutsPlayerState;
+      if (a.successfulCheckouts !== b.successfulCheckouts) return a.successfulCheckouts > b.successfulCheckouts ? p : best;
+      return a.attempts < b.attempts ? p : best;
+    }).id;
   }
 
   private currentRandomTarget(): number {
@@ -519,6 +541,12 @@ export class MatchEngine {
         );
       case "checkout_block":
         return checkoutBlockFamily.applyThrow(state as checkoutBlockFamily.CheckoutBlockPlayerState, visitThrows);
+      case "all_checkouts":
+        return allCheckoutsFamily.applyThrow(
+          state as allCheckoutsFamily.AllCheckoutsPlayerState,
+          visitThrows,
+          allCheckoutsFamily.normalizeMode(this.settings.checkoutMode)
+        );
       default:
         throw new Error(`Unknown engine family "${this.familyName}"`);
     }
@@ -557,6 +585,26 @@ export class MatchEngine {
       }
       this.clearVisit();
       if (!this.finished) this.advancePlayer();
+      return;
+    }
+
+    if (this.familyName === "all_checkouts") {
+      // Geteilter Fortschritt: ein Checkout schliesst die Runde fuer alle
+      // (der Werfer bekommt sie gutgeschrieben), sonst bleibt die Runde
+      // bestehen. Der Spieler wechselt nach JEDER Aufnahme.
+      const resolution = allCheckoutsFamily.resolveVisit(
+        this.playerStates as Record<string, allCheckoutsFamily.AllCheckoutsPlayerState>,
+        playerId,
+        this.allCheckoutValues(),
+        outcome === "checkout"
+      );
+      this.clearVisit();
+      if (resolution.finished) {
+        this.finished = true;
+        this.winnerId = this.allCheckoutsWinner();
+        return;
+      }
+      this.advancePlayer();
       return;
     }
 
@@ -1259,7 +1307,12 @@ export class MatchEngine {
       const idx = Math.min(this.randomTargetIndex, this.randomTargets.length - 1);
       return this.randomTargets.length > 0 ? String(this.randomTargets[idx]) : null;
     }
-    if (this.familyName === "checkout_range" || this.familyName === "catch" || this.familyName === "checkout_block") {
+    if (
+      this.familyName === "checkout_range" ||
+      this.familyName === "catch" ||
+      this.familyName === "checkout_block" ||
+      this.familyName === "all_checkouts"
+    ) {
       return String(state.level);
     }
     if (this.familyName === "doubles_drill") {
@@ -1321,7 +1374,7 @@ export class MatchEngine {
   }
 
   private checkoutSuggestion(): string[] | null {
-    const CHECKOUT_SUGGESTION_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch", "checkout_block"]);
+    const CHECKOUT_SUGGESTION_FAMILIES = new Set(["x01", "random_checkout", "checkout_range", "catch", "checkout_block", "all_checkouts"]);
     if (this.pendingConfirmation || !CHECKOUT_SUGGESTION_FAMILIES.has(this.familyName)) return null;
     const activeId = this.players[this.activeIndex].id;
     const remaining = this.liveScore(activeId);
@@ -1331,7 +1384,7 @@ export class MatchEngine {
     // ein Setting - andere Familien dieser Gruppe (Random Checkout,
     // Catch 40, 60 +/-) bleiben ueber den Default bei Double Out.
     const checkoutMode: CheckoutMode =
-      this.familyName === "x01" || this.familyName === "checkout_range"
+      this.familyName === "x01" || this.familyName === "checkout_range" || this.familyName === "all_checkouts"
         ? ((this.settings.checkoutMode as CheckoutMode) ?? "double_out")
         : "double_out";
     return suggestRoute(remaining, dartsLeft, checkoutMode);
@@ -1363,6 +1416,11 @@ export class MatchEngine {
       const state = this.playerStates[this.players[this.activeIndex].id] as doublesDrillFamily.DoublesDrillPlayerState;
       const limit = this.drillVisitLimit();
       return { current: state.visits + 1, total: limit > 0 ? limit : null, label: "VISIT" };
+    }
+    if (this.familyName === "all_checkouts") {
+      const state = this.playerStates[this.players[this.activeIndex].id] as allCheckoutsFamily.AllCheckoutsPlayerState;
+      const values = this.allCheckoutValues();
+      return { current: Math.min(state.roundIndex + 1, values.length), total: values.length, label: "ROUND" };
     }
     if (this.familyName === "checkout_block") {
       const state = this.playerStates[this.players[this.activeIndex].id] as checkoutBlockFamily.CheckoutBlockPlayerState;
@@ -1411,6 +1469,11 @@ export class MatchEngine {
 
   // Einzeilige Zusatzinfo fuer die neuen Trainingsspiele (03.12.2026).
   private drillInfoDisplay(): string | null {
+    if (this.familyName === "all_checkouts") {
+      const states = this.players.map((p) => this.playerStates[p.id] as allCheckoutsFamily.AllCheckoutsPlayerState);
+      const done = states.reduce((sum, s) => sum + s.successfulCheckouts, 0);
+      return `${done} of ${this.allCheckoutValues().length} checkouts done · ${allCheckoutsFamily.totalAttempts(states)} visits in total`;
+    }
     if (this.familyName === "checkout_block") {
       const s = this.playerStates[this.players[this.activeIndex].id] as checkoutBlockFamily.CheckoutBlockPlayerState;
       const need = checkoutBlockFamily.passMark(s.blockNumbers);
@@ -1542,6 +1605,18 @@ export class MatchEngine {
         rankValue: doublesDrillFamily.rankValue(variant, s),
         resultText: `${progress}/${total} doubles · ${s.totalDarts} darts`,
         lines,
+      };
+    }
+    if (this.familyName === "all_checkouts") {
+      const s = state as allCheckoutsFamily.AllCheckoutsPlayerState;
+      return {
+        rankValue: s.successfulCheckouts * 1000 - s.attempts,
+        resultText: `${s.successfulCheckouts} checkouts · ${s.attempts} visits`,
+        lines: [
+          `Checkouts: ${s.successfulCheckouts}/${s.attempts} visits (${s.attempts > 0 ? Math.round((s.successfulCheckouts / s.attempts) * 100) : 0}%)`,
+          `Rounds completed: ${s.successfulCheckouts}`,
+          `Checked: ${s.checkouts.length > 0 ? s.checkouts.join(", ") : "—"}`,
+        ],
       };
     }
     if (this.familyName === "checkout_block") {

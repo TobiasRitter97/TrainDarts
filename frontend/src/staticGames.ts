@@ -1245,5 +1245,30 @@ export const STATIC_GAMES = [
         "hint": "How many blocks of 10 numbers you play."
       }
     ]
+  },
+  {
+    "id": "all_checkouts",
+    "name": "All Checkouts Challenge",
+    "description": "Check out every possible finish from the smallest to the largest - one shared round, up to 3 darts per visit.",
+    "category": "CHECKOUT",
+    "icon": "🏁",
+    "engineFamily": "all_checkouts",
+    "playerRange": [1, 4],
+    "implemented": true,
+    "durationModes": ["full"],
+    "settingsSchema": [
+      {
+        "key": "checkoutMode",
+        "label": "Checkout",
+        "type": "select",
+        "options": [
+          { "value": "straight_out", "label": "Single Out", "hint": "2 to 180" },
+          { "value": "master_out", "label": "Master Out", "hint": "2 to 180" },
+          { "value": "double_out", "label": "Double Out", "hint": "2 to 170" }
+        ],
+        "default": "double_out",
+        "hint": "Only numbers that can be checked out with 3 darts are played (no bogey numbers). Every visit starts at the current number; the round stays until someone checks it."
+      }
+    ]
   }
 ] as unknown as GameDefinition[];

@@ -9,6 +9,7 @@ import {
   Clock,
   Crosshair,
   Dice5,
+  Flag,
   Flame,
   Globe,
   Hash,
@@ -42,6 +43,7 @@ const GAME_ICON_BY_ID: Record<string, LucideIcon> = {
   double_race: Zap,
   frustration: Flame,
   checkout_block: Layers,
+  all_checkouts: Flag,
 };
 
 export function gameIcon(game: GameDefinition): LucideIcon {

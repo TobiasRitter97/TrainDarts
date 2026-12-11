@@ -1,0 +1,105 @@
+// Tests fuer die "All Checkouts Challenge" (Engine-Familie all_checkouts):
+// berechnete Checkout-Werte (ohne Bogey-Zahlen), geteilter Rundenfortschritt
+// und Auswertung pro Spieler.
+import { describe, expect, it } from "vitest";
+import { GameDefinition } from "../../api";
+import { STATIC_GAMES } from "../../staticGames";
+import * as allCheckouts from "../families/allCheckouts";
+import { MatchEngine, MatchPlayerRef } from "../matchEngine";
+import { Segment } from "../scoring";
+
+function seg(label: string): Segment {
+  const upper = label.toUpperCase();
+  if (upper === "BULL") return { number: 25, multiplier: 2 };
+  const number = parseInt(upper.slice(1), 10);
+  const multiplier = ({ S: 1, D: 2, T: 3 } as Record<string, number>)[upper[0]];
+  return { number, multiplier };
+}
+
+function visit(engine: MatchEngine, labels: string[]): void {
+  for (const label of labels) engine.handleThrow(label, { segment: seg(label) });
+  engine.confirmVisit();
+}
+
+const GAME = STATIC_GAMES.find((g) => g.id === "all_checkouts") as GameDefinition;
+const PLAYERS: MatchPlayerRef[] = [
+  { id: "p1", name: "Alice" },
+  { id: "p2", name: "Bob" },
+];
+const DOUBLE_OUT_BOGEYS = [159, 162, 163, 165, 166, 168, 169];
+
+describe("checkoutValues", () => {
+  it("double out: 2 bis 170, ohne Bogey-Zahlen", () => {
+    const values = allCheckouts.checkoutValues("double_out");
+    expect(values[0]).toBe(2);
+    expect(values[values.length - 1]).toBe(170);
+    for (const bogey of DOUBLE_OUT_BOGEYS) expect(values).not.toContain(bogey);
+    expect(values.length).toBe(169 - DOUBLE_OUT_BOGEYS.length);
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
+
+  it("master out und single out: 2 bis 180, alle Werte mit 3 Darts machbar", () => {
+    for (const mode of ["master_out", "straight_out"] as const) {
+      const values = allCheckouts.checkoutValues(mode);
+      expect(values[0]).toBe(2);
+      expect(values[values.length - 1]).toBe(180);
+      // Jeder Wert der Liste hat wirklich einen Weg mit hoechstens 3 Darts.
+      for (const v of values) expect(allCheckouts.routeFor(v, mode)).not.toBeNull();
+    }
+  });
+
+  it("jede Liste ist eine Teilmenge der groesseren Regeln (double <= master <= single)", () => {
+    const double = new Set(allCheckouts.checkoutValues("double_out"));
+    const master = new Set(allCheckouts.checkoutValues("master_out"));
+    const single = new Set(allCheckouts.checkoutValues("straight_out"));
+    for (const v of double) expect(master.has(v)).toBe(true);
+    for (const v of master) expect(single.has(v)).toBe(true);
+  });
+});
+
+describe("all_checkouts engine", () => {
+  it("startet bei 2 und zeigt die Runde an", () => {
+    const engine = new MatchEngine("ac1", GAME, PLAYERS, { checkoutMode: "double_out" });
+    const state = engine.toDict();
+    expect(state.target).toBe("2");
+    expect(state.attemptInfo?.label).toBe("ROUND");
+    expect(state.attemptInfo?.current).toBe(1);
+  });
+
+  it("Fehlversuch: Runde bleibt, naechster Spieler ist dran, kein Rest wird uebertragen", () => {
+    const engine = new MatchEngine("ac2", GAME, PLAYERS, { checkoutMode: "double_out" });
+    visit(engine, ["S1", "S1", "S1"]); // 2 nicht gecheckt (letzter Dart ist kein Doppel)
+    const state = engine.toDict();
+    expect(state.target).toBe("2");
+    expect(state.attemptInfo?.current).toBe(1);
+    expect(state.players[0].attempts).toBe(1);
+    expect(state.players[0].successfulCheckouts).toBe(0);
+    expect(state.activePlayerId ?? engine.players[engine.activeIndex].id).toBe("p2");
+    expect(state.players[1].score).toBe(2); // frischer Startwert
+  });
+
+  it("Checkout: Spieler bekommt die Runde, alle gehen auf den naechsten Wert", () => {
+    const engine = new MatchEngine("ac3", GAME, PLAYERS, { checkoutMode: "double_out" });
+    visit(engine, ["S1", "S1", "S1"]); // Alice verfehlt
+    visit(engine, ["D1"]); // Bob checkt 2
+    const state = engine.toDict();
+    expect(state.target).toBe("3");
+    expect(state.players[1].successfulCheckouts).toBe(1);
+    expect(state.players[0].successfulCheckouts).toBe(0);
+    expect(state.players[1].drillSummary?.lines.join("|")).toContain("Checked: 2");
+  });
+
+  it("endet nach dem letzten Wert (170 bei Double Out) und wertet den Sieger", () => {
+    const engine = new MatchEngine("ac4", GAME, [{ id: "solo", name: "Solo" }], { checkoutMode: "double_out" });
+    const values = allCheckouts.checkoutValues("double_out");
+    // direkt auf die letzte Runde spulen: jede Runde mit einem 3-Dart-Weg checken
+    for (const value of values) {
+      const route = allCheckouts.routeFor(value, "double_out");
+      expect(route).not.toBeNull();
+      visit(engine, route as string[]);
+    }
+    const state = engine.toDict();
+    expect(state.finished).toBe(true);
+    expect(state.players[0].successfulCheckouts).toBe(values.length);
+  });
+});

@@ -786,6 +786,8 @@ function resultText(engine: MatchEngine, game: GameDefinition, profileId: string
       return `${s.bestProgress ?? 0} doubles`;
     case "checkout_block":
       return `Block ${s.highestLevel ?? 0}+`;
+    case "all_checkouts":
+      return `${s.successfulCheckouts ?? 0}/${s.attempts ?? 0} checkouts`;
     case "accuracy_progression":
       return `${s.successfulTargets ?? 0} targets`;
     default:
@@ -831,7 +833,7 @@ export async function computeGameStats(profileId: string, range: TimeRange): Pro
       );
       legsFinished += chance.taken;
       legsPlayed += chance.chances;
-    } else if (["checkout_range", "catch", "random_checkout", "checkout_block"].includes(engine.familyName)) {
+    } else if (["checkout_range", "catch", "random_checkout", "checkout_block", "all_checkouts"].includes(engine.familyName)) {
       const s = engine.playerStates[profileId] as { attempts?: number; successfulCheckouts?: number };
       taskAttempts += s.attempts ?? 0;
       taskSuccess += s.successfulCheckouts ?? 0;

@@ -13,4 +13,5 @@ export const PRIMARY_METRIC: Record<string, string> = {
   random_segment: "hitTargets",
   doubles_drill: "bestProgress",
   checkout_block: "highestLevel",
+  all_checkouts: "successfulCheckouts",
 };

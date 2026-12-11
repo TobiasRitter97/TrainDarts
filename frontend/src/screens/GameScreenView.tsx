@@ -10,6 +10,7 @@ import { DartCorrectionModal } from "../components/DartCorrectionModal";
 import { PlayerBadge } from "../components/PlayerBadge";
 import { ThrowSequenceBar } from "../components/ThrowSequenceBar";
 import { BoardPanel } from "../components/BoardPanel";
+import { ChalkBoard } from "../components/ChalkBoard";
 import { dartLabelValue } from "../dartLabel";
 import { ResultScreen } from "./ResultScreen";
 import "./GameScreen.css";
@@ -201,7 +202,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
         <GameBoardStatus boardStatus={boardStatus} onOpenSettings={onOpenSettings} showControls={match.engineFamily === "all_checkouts"} />
       </div>
 
-      <div className="game-screen-body">
+      <div className={`game-screen-body${match.checkoutLog ? " with-chalk" : ""}`}>
         <div className="game-screen-left">
           <PlayerScoreboard
             players={match.players}
@@ -308,6 +309,16 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
             onSelectSegment={applySegment}
           />
         </div>
+
+        {match.checkoutLog && (
+          <aside className="game-screen-chalk">
+            <ChalkBoard
+              entries={match.checkoutLog}
+              total={match.attemptInfo?.total ?? match.checkoutLog.length}
+              showPlayers={match.players.length > 1}
+            />
+          </aside>
+        )}
       </div>
 
       <GameActions

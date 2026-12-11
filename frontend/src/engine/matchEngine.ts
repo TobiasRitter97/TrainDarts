@@ -155,6 +155,11 @@ export class MatchEngine {
 
   playerStates: Record<string, PlayerState> = {};
 
+  // All Checkouts Challenge: Liste der bisher gecheckten Werte mit Dart-
+  // Weg und Spieler (aelteste zuerst). Entsteht beim Replay wie alles
+  // andere - Undo und Korrekturen stimmen damit automatisch.
+  allCheckoutsLog: { value: number; playerId: string; route: string[] }[] = [];
+
   constructor(
     matchId: string,
     game: GameDefinition,
@@ -346,6 +351,7 @@ export class MatchEngine {
     this.visitLog = [];
 
     this.randomTargetIndex = 0;
+    this.allCheckoutsLog = [];
     const startPayload = this.events[0]?.payload as MatchStartedEvent["payload"];
     this.randomTargets = [...(startPayload?.randomTargets ?? [])];
     this.catchTargets = [...(startPayload?.catchTargets ?? [])];
@@ -592,6 +598,13 @@ export class MatchEngine {
       // Geteilter Fortschritt: ein Checkout schliesst die Runde fuer alle
       // (der Werfer bekommt sie gutgeschrieben), sonst bleibt die Runde
       // bestehen. Der Spieler wechselt nach JEDER Aufnahme.
+      if (outcome === "checkout") {
+        this.allCheckoutsLog.push({
+          value: this.allCheckoutValues()[state.roundIndex],
+          playerId,
+          route: this.currentVisitThrows.map((t) => throwLabel(t)),
+        });
+      }
       const resolution = allCheckoutsFamily.resolveVisit(
         this.playerStates as Record<string, allCheckoutsFamily.AllCheckoutsPlayerState>,
         playerId,
@@ -1525,6 +1538,15 @@ export class MatchEngine {
       attemptInfo: this.attemptInfoDisplay(),
       segmentInfo: this.segmentInfoDisplay(),
       drillInfo: this.drillInfoDisplay(),
+      checkoutLog:
+        this.familyName === "all_checkouts"
+          ? this.allCheckoutsLog.map((e) => ({
+              value: e.value,
+              route: e.route,
+              playerId: e.playerId,
+              playerName: this.players.find((p) => p.id === e.playerId)?.name ?? "",
+            }))
+          : null,
       aimTargets: this.aimTargetsDisplay(),
       pressureInfo: this.isPressureMode()
         ? {

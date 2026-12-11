@@ -89,6 +89,20 @@ describe("all_checkouts engine", () => {
     expect(state.players[1].drillSummary?.lines.join("|")).toContain("Checked: 2");
   });
 
+  it("fuehrt eine Liste der gecheckten Werte mit Weg und Spieler (auch nach Undo)", () => {
+    const engine = new MatchEngine("ac5", GAME, PLAYERS, { checkoutMode: "double_out" });
+    visit(engine, ["S1", "S1", "S1"]); // Alice verfehlt die 2
+    visit(engine, ["D1"]); // Bob: 2
+    visit(engine, ["S1", "D1"]); // Alice: 3
+    const log = engine.toDict().checkoutLog;
+    expect(log).toEqual([
+      { value: 2, route: ["D1"], playerId: "p2", playerName: "Bob" },
+      { value: 3, route: ["S1", "D1"], playerId: "p1", playerName: "Alice" },
+    ]);
+    engine.undo();
+    expect(engine.toDict().checkoutLog?.length).toBe(1);
+  });
+
   it("endet nach dem letzten Wert (170 bei Double Out) und wertet den Sieger", () => {
     const engine = new MatchEngine("ac4", GAME, [{ id: "solo", name: "Solo" }], { checkoutMode: "double_out" });
     const values = allCheckouts.checkoutValues("double_out");

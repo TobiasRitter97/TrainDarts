@@ -3,13 +3,26 @@ import { GameDefinition, MatchState, Profile, Segment } from "../api";
 import { AutodartsAdapter, BoardStatus } from "../board/autodartsAdapter";
 import { getBoardHost } from "../board/boardHost";
 import * as matchesDb from "../data/matches";
+import { STATIC_GAMES } from "../staticGames";
 import { MatchEngine, MatchEvent, MatchPlayerRef } from "./matchEngine";
+import { isSaveable } from "./savedGames";
 
 function toPlayerRefs(players: Profile[]): MatchPlayerRef[] {
   return players.map((p) => ({ id: p.id, name: p.name, color: p.color, initials: p.initials }));
 }
 
-export type ResumeInfo = { matchId: string; events: MatchEvent[] };
+// fromSaved: das Spiel kommt aus "Offene Spiele" (Status "saved") und wird
+// beim Fortsetzen wieder zum aktiven Spiel.
+export type ResumeInfo = { matchId: string; events: MatchEvent[]; fromSaved?: boolean };
+
+// Ein neues Spiel gibt ein noch offenes altes auf - ausser es ist ein
+// speicherbares Spiel mit Fortschritt: das wandert stattdessen in
+// "Offene Spiele", damit nichts verloren geht.
+function retireMatch(existing: matchesDb.StoredMatch): Promise<void> {
+  const game = STATIC_GAMES.find((g) => g.id === existing.gameId);
+  const keep = isSaveable(game) && existing.events.length > 1;
+  return matchesDb.setStatus(existing.id, keep ? "saved" : "abandoned");
+}
 
 // Verbindet eine lokal (im Browser) laufende MatchEngine direkt mit
 // dem Autodarts-Board (Phase A) und persistiert den Fortschritt nach
@@ -55,12 +68,12 @@ export function useLocalMatch(
   }
 
   useEffect(() => {
-    if (resume) return; // fortgesetztes Match ist bereits DAS aktive Match
+    if (resume && !resume.fromSaved) return; // fortgesetztes Match ist bereits DAS aktive Match
     matchesDb
       .findInProgressMatch()
       .then((existing) => {
         if (existing && existing.id !== engineRef.current?.matchId) {
-          return matchesDb.setStatus(existing.id, "abandoned");
+          return retireMatch(existing);
         }
       })
       .finally(persist);

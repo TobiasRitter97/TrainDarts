@@ -163,7 +163,7 @@ export function guestDeletionInfo(profileId: string): {
 
   for (const match of guestMatches()) {
     if (!match.playerIds.includes(profileId)) continue;
-    if (match.status === "in_progress" && blockedReason === null) {
+    if ((match.status === "in_progress" || match.status === "saved") && blockedReason === null) {
       blockedReason = `'${profile?.name ?? "This profile"}' is part of an unfinished game. Finish or discard it first.`;
     }
     if (match.playerIds.length <= 1) ownGames += 1;
@@ -278,7 +278,13 @@ export async function guestSaveMatch(
 export function guestSetStatus(matchId: string, status: MatchStatus, winnerProfileId: string | null): void {
   const list = guestMatches().map((m) =>
     m.id === matchId
-      ? { ...m, status, finishedAt: status === "finished" || status === "abandoned" ? now() : null, winnerProfileId }
+      ? {
+          ...m,
+          status,
+          finishedAt: status === "finished" || status === "abandoned" ? now() : null,
+          winnerProfileId,
+          ...(status === "saved" ? { savedAt: now() } : {}),
+        }
       : m
   );
   writeJson(MATCHES_KEY, list);

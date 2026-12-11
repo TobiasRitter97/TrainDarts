@@ -1,4 +1,6 @@
 import { GameDefinition, Profile } from "../api";
+import * as matchesDb from "../data/matches";
+import { isSaveable } from "../engine/savedGames";
 import { ResumeInfo, useLocalMatch } from "../engine/useLocalMatch";
 import { GameScreenView } from "./GameScreenView";
 
@@ -22,6 +24,19 @@ type Props = {
 export function LocalGameScreen({ game, players, settings, resume, onExit, onOpenSettings, exitLabel }: Props) {
   const local = useLocalMatch(game, players, settings, resume);
 
+  // Speicherbare Spiele (All Checkouts Challenge): "Save & exit" legt den
+  // Stand unter "Offene Spiele" ab. Ein Spiel ohne einen einzigen Dart
+  // wird stattdessen verworfen - ein leerer Stand waere nur Ballast.
+  async function saveAndExit() {
+    try {
+      await matchesDb.setStatus(local.state.matchId, local.state.canUndo ? "saved" : "abandoned");
+    } catch (err) {
+      console.error("Spiel konnte nicht gespeichert werden", err);
+      if (!confirm("The game could not be saved. Leave anyway?")) return;
+    }
+    onExit();
+  }
+
   return (
     <GameScreenView
       match={local.state}
@@ -31,6 +46,7 @@ export function LocalGameScreen({ game, players, settings, resume, onExit, onOpe
       persistsProgress
       onExit={onExit}
       exitLabel={exitLabel}
+      onSaveExit={isSaveable(game) ? saveAndExit : undefined}
       actions={{
         onUndo: local.undo,
         onAddThrow: local.addThrow,

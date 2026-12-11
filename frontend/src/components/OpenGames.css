@@ -1,0 +1,46 @@
+.open-games {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.open-game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.open-game-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.open-game-players {
+  font-size: var(--fs-lg, 1.15rem);
+  font-weight: var(--fw-strong);
+}
+
+.open-game-meta {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.open-game-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.open-game-details summary {
+  cursor: pointer;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-2);
+}
+
+.open-game-details .chalk-board {
+  max-height: 320px;
+}

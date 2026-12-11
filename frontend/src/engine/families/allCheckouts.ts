@@ -116,10 +116,21 @@ export type AllCheckoutsPlayerState = {
   taskDone: boolean;
 };
 
-export function createPlayerState(values: number[]): AllCheckoutsPlayerState {
-  const first = values[0];
+// Index der ersten Runde: der kleinste moegliche Checkout, der >= der
+// gewuenschten Startzahl ist (Einstellung "startValue"). Ohne Angabe
+// bzw. bei Unsinn: 2 (Index 0). Ist die Zahl groesser als der groesste
+// Checkout, startet das Spiel bei diesem.
+export function startIndex(values: number[], settings: Record<string, unknown>): number {
+  const wanted = Math.round(Number(settings.startValue ?? MIN_CHECKOUT));
+  if (!Number.isFinite(wanted) || wanted <= MIN_CHECKOUT) return 0;
+  const idx = values.findIndex((v) => v >= wanted);
+  return idx === -1 ? values.length - 1 : idx;
+}
+
+export function createPlayerState(values: number[], start = 0): AllCheckoutsPlayerState {
+  const first = values[start];
   return {
-    roundIndex: 0,
+    roundIndex: start,
     level: first,
     highestLevel: 0,
     successfulCheckouts: 0,

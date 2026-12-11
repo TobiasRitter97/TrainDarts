@@ -218,7 +218,7 @@ export async function profileDeletionInfo(profileId: string): Promise<DeletionIn
     const snap = await getDocs(query(ref, where(entry.arrayField, "array-contains", profileId)));
     for (const d of snap.docs) {
       const data = d.data() as { playerIds?: string[]; status?: string };
-      if (data.status === "in_progress" && blockedReason === null) {
+      if ((data.status === "in_progress" || data.status === "saved") && blockedReason === null) {
         blockedReason = unfinishedGameMessage(profile?.name ?? "This profile");
       }
       if ((data.playerIds ?? []).length <= 1) ownGames += 1;

@@ -10,7 +10,9 @@ import * as guest from "./guestStore";
 import { MatchEvent } from "../engine/matchEngine";
 import { computeConfigHash } from "./configHash";
 
-export type MatchStatus = "in_progress" | "finished" | "abandoned";
+// "saved": bewusst gespeichert ("Save & exit"), erscheint im Setup unter
+// "Offene Spiele" und NICHT als Fortsetzen-Dialog beim App-Start.
+export type MatchStatus = "in_progress" | "saved" | "finished" | "abandoned";
 
 export type StoredMatch = {
   id: string;
@@ -23,6 +25,7 @@ export type StoredMatch = {
   startedAt: string;
   finishedAt: string | null;
   winnerProfileId: string | null;
+  savedAt?: string | null;
 };
 
 async function matchesCollection() {
@@ -165,6 +168,7 @@ export async function setStatus(matchId: string, status: MatchStatus, winnerProf
     status,
     finishedAt: status === "finished" || status === "abandoned" ? now() : null,
     winnerProfileId,
+    ...(status === "saved" ? { savedAt: now() } : {}),
   });
 }
 
@@ -182,6 +186,20 @@ export async function findInProgressMatch(): Promise<StoredMatch | null> {
   const snap = await getDocs(query(await matchesCollection(), where("status", "==", "in_progress")));
   if (snap.empty) return null;
   return snap.docs[0].data() as StoredMatch;
+}
+
+// Bewusst gespeicherte Spiele eines Spiels ("Offene Spiele"), neueste zuerst.
+export async function loadSavedMatches(gameId: string): Promise<StoredMatch[]> {
+  let matches: StoredMatch[];
+  if (guest.isGuest()) {
+    matches = guest.guestMatches().filter((m) => m.status === "saved" && m.gameId === gameId);
+  } else {
+    const snap = await getDocs(
+      query(await matchesCollection(), where("status", "==", "saved"), where("gameId", "==", gameId))
+    );
+    matches = snap.docs.map((d) => d.data() as StoredMatch);
+  }
+  return matches.sort((a, b) => (b.savedAt ?? b.startedAt).localeCompare(a.savedAt ?? a.startedAt));
 }
 
 export async function loadFinishedMatches(gameId?: string): Promise<StoredMatch[]> {

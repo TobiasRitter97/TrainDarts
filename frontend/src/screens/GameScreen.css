@@ -37,6 +37,25 @@
   cursor: pointer;
 }
 
+/* "Save & exit" (nur Spiele mit Speichern) */
+.game-bar-save {
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-strong);
+  cursor: pointer;
+}
+
+.game-bar-save:hover {
+  border-color: var(--c-accent);
+}
+
 .game-bar-title {
   flex: 1;
   min-width: 0;

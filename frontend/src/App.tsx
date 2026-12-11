@@ -334,7 +334,7 @@ function SignedInApp({ guest, onLeaveGuest }: { guest: boolean; onLeaveGuest: ()
             onBack={() => setView({ screen: "hub" })}
             onStart={(local) => {
               recordGamePlayed(local.game.id);
-              setView({ screen: "local-game", session: local });
+              setView({ screen: "local-game", session: local, resume: local.resume });
             }}
           />
         )}

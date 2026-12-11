@@ -103,6 +103,31 @@ describe("all_checkouts engine", () => {
     expect(engine.toDict().checkoutLog?.length).toBe(1);
   });
 
+  it("Startzahl: beginnt beim naechsten moeglichen Checkout ab der gewaehlten Zahl", () => {
+    const at = (mode: string, startValue?: number) =>
+      new MatchEngine("ac6", GAME, PLAYERS, { checkoutMode: mode, ...(startValue ? { startValue } : {}) }).toDict();
+    expect(at("double_out").target).toBe("2");
+    expect(at("double_out", 100).target).toBe("100");
+    // 159 ist bei Double Out ein Bogey -> naechster moeglicher Checkout ist 160
+    expect(at("double_out", 159).target).toBe("160");
+    // groesser als der groesste Checkout -> der groesste Checkout
+    expect(at("double_out", 180).target).toBe("170");
+    expect(at("straight_out", 180).target).toBe("180");
+    const s = at("double_out", 160);
+    expect(s.checkoutTotal).toBe(allCheckouts.checkoutValues("double_out").filter((v) => v >= 160).length);
+    expect(s.attemptInfo?.current).toBe(allCheckouts.checkoutValues("double_out").indexOf(160) + 1);
+  });
+
+  it("Spiel mit Startzahl endet nach dem letzten Wert und zaehlt nur die gespielten Runden", () => {
+    const engine = new MatchEngine("ac7", GAME, [{ id: "solo", name: "Solo" }], { checkoutMode: "double_out", startValue: 168 });
+    const values = allCheckouts.checkoutValues("double_out").filter((v) => v >= 168);
+    expect(values).toEqual([170]);
+    visit(engine, ["T20", "T20", "BULL"]);
+    const state = engine.toDict();
+    expect(state.finished).toBe(true);
+    expect(state.checkoutLog?.map((e) => e.value)).toEqual([170]);
+  });
+
   it("endet nach dem letzten Wert (170 bei Double Out) und wertet den Sieger", () => {
     const engine = new MatchEngine("ac4", GAME, [{ id: "solo", name: "Solo" }], { checkoutMode: "double_out" });
     const values = allCheckouts.checkoutValues("double_out");

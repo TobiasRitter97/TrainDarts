@@ -48,6 +48,10 @@ type Props = {
   canAct?: boolean;
   onExit: () => void;
   exitLabel?: string;
+  // Nur bei Spielen mit Speichern (All Checkouts Challenge): speichert den
+  // Stand unter "Offene Spiele" und verlaesst das Spiel. Der Zurueck-Pfeil
+  // speichert dann ebenfalls.
+  onSaveExit?: () => void;
 };
 
 // Kurzer Status der abgeschlossenen Aufnahme (Bust, Checkout ...).
@@ -72,7 +76,7 @@ function pendingStatus(outcome: string | null): string {
 // Spiellogik/Datenfluss (match-Prop, actions-Prop) unveraendert. Nach
 // Erreichen des Dart-Caps (oder Bust/Checkout) friert die Anzeige ein,
 // bis Takeout oder "Next" den State committet.
-export function GameScreenView({ match, game, actions, boardStatus, onOpenSettings, persistsProgress, canAct = true, onExit, exitLabel }: Props) {
+export function GameScreenView({ match, game, actions, boardStatus, onOpenSettings, persistsProgress, canAct = true, onExit, exitLabel, onSaveExit }: Props) {
   const [correction, setCorrection] = useState<CorrectionTarget | null>(null);
 
   // Zusatzfenster mit Scheibe/Zahlenraster/MISS/BOUNCER - fuer neue Darts
@@ -84,6 +88,10 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
   }
 
   function handleExit() {
+    if (onSaveExit) {
+      if (confirm("Save the game and leave? You can continue it later under “Open games” when you set up this game.")) onSaveExit();
+      return;
+    }
     const message = persistsProgress
       ? "Leave the game? Progress is saved and can be resumed later."
       : "Leave the game? Progress will be lost.";
@@ -199,6 +207,11 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
             )}
           </span>
         </div>
+        {onSaveExit && (
+          <button type="button" className="game-bar-save" onClick={onSaveExit}>
+            Save &amp; exit
+          </button>
+        )}
         <GameBoardStatus boardStatus={boardStatus} onOpenSettings={onOpenSettings} showControls={match.engineFamily === "all_checkouts"} />
       </div>
 
@@ -314,7 +327,7 @@ export function GameScreenView({ match, game, actions, boardStatus, onOpenSettin
           <aside className="game-screen-chalk">
             <ChalkBoard
               entries={match.checkoutLog}
-              total={match.attemptInfo?.total ?? match.checkoutLog.length}
+              total={match.checkoutTotal ?? match.checkoutLog.length}
               showPlayers={match.players.length > 1}
             />
           </aside>

@@ -404,7 +404,7 @@ export class MatchEngine {
       case "checkout_block":
         return checkoutBlockFamily.createPlayerState(this.settings);
       case "all_checkouts":
-        return allCheckoutsFamily.createPlayerState(this.allCheckoutValues());
+        return allCheckoutsFamily.createPlayerState(this.allCheckoutValues(), this.allCheckoutsStart());
       default:
         throw new Error(`Unknown engine family "${this.familyName}"`);
     }
@@ -414,6 +414,10 @@ export class MatchEngine {
   // families/allCheckouts.ts) - leer fuer alle anderen Familien.
   private allCheckoutValues(): number[] {
     return allCheckoutsFamily.checkoutValues(allCheckoutsFamily.normalizeMode(this.settings.checkoutMode));
+  }
+
+  private allCheckoutsStart(): number {
+    return allCheckoutsFamily.startIndex(this.allCheckoutValues(), this.settings);
   }
 
   // Sieger der All Checkouts Challenge: die meisten gecheckten Runden, bei
@@ -1485,7 +1489,7 @@ export class MatchEngine {
     if (this.familyName === "all_checkouts") {
       const states = this.players.map((p) => this.playerStates[p.id] as allCheckoutsFamily.AllCheckoutsPlayerState);
       const done = states.reduce((sum, s) => sum + s.successfulCheckouts, 0);
-      return `${done} of ${this.allCheckoutValues().length} checkouts done · ${allCheckoutsFamily.totalAttempts(states)} visits in total`;
+      return `${done} of ${this.allCheckoutValues().length - this.allCheckoutsStart()} checkouts done · ${allCheckoutsFamily.totalAttempts(states)} visits in total`;
     }
     if (this.familyName === "checkout_block") {
       const s = this.playerStates[this.players[this.activeIndex].id] as checkoutBlockFamily.CheckoutBlockPlayerState;
@@ -1547,6 +1551,7 @@ export class MatchEngine {
               playerName: this.players.find((p) => p.id === e.playerId)?.name ?? "",
             }))
           : null,
+      checkoutTotal: this.familyName === "all_checkouts" ? this.allCheckoutValues().length - this.allCheckoutsStart() : null,
       aimTargets: this.aimTargetsDisplay(),
       pressureInfo: this.isPressureMode()
         ? {

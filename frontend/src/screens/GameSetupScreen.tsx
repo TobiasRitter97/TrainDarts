@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { defaultSettingsValues, GameDefinition, Leaderboard, Profile } from "../api";
 import { PlayerPicker } from "../components/PlayerPicker";
+import { OpenGames } from "../components/OpenGames";
+import { isSaveable } from "../engine/savedGames";
+import { ResumeInfo } from "../engine/useLocalMatch";
 import { GameSettingsForm, settingsAreValid } from "../components/GameSettingsForm";
 import { STATIC_GAMES } from "../staticGames";
 import { computeLeaderboardsForGame } from "../data/stats";
@@ -8,7 +11,13 @@ import { getLastUsedProfileId, recordProfileUsed } from "../data/localPrefs";
 import * as profilesDb from "../data/profiles";
 import "./GameSetupScreen.css";
 
-export type LocalStartInfo = { game: GameDefinition; players: Profile[]; settings: Record<string, unknown> };
+export type LocalStartInfo = {
+  game: GameDefinition;
+  players: Profile[];
+  settings: Record<string, unknown>;
+  // Gesetzt, wenn ein gespeichertes Spiel fortgesetzt wird.
+  resume?: ResumeInfo;
+};
 
 type Props = {
   gameId: string;
@@ -75,6 +84,8 @@ export function GameSetupScreen({ gameId, onBack, onStart }: Props) {
       </button>
       <h1 className="screen-title">{game.name}</h1>
       <p className="screen-note">{game.description}</p>
+
+      {isSaveable(game) && <OpenGames game={game} onContinue={onStart} />}
 
       <h2 className="section-title">Players</h2>
       <div className="panel">

@@ -66,6 +66,9 @@ export type GameDefinition = {
   targets?: string[];
   catchRange?: [number, number];
   dartsPerCheckout?: number;
+  // Spielstand kann gespeichert und spaeter unter "Offene Spiele" im
+  // Setup fortgesetzt werden (bisher nur All Checkouts Challenge).
+  supportsSaving?: boolean;
   // x01-Familie: Startwert des Legs (Default 170 fuer "170",
   // 501 fuer Pressure 501).
   startingScore?: number;
@@ -209,6 +212,9 @@ export type MatchState = {
   drillInfo?: string | null;
   // Nur bei der All Checkouts Challenge: bisher gecheckte Werte mit
   // Dart-Weg und Spieler (aelteste zuerst), sonst null.
+  // Anzahl der Checkouts, die in dieser Partie zu spielen sind (ab der
+  // gewaehlten Startzahl), nur All Checkouts Challenge.
+  checkoutTotal?: number | null;
   checkoutLog?: { value: number; route: string[]; playerId: string; playerName: string }[] | null;
   aimTargets?: string[] | null;
   // Nur bei Pressure 501: Kopfzeilen-Infos (Dart-Limit, Ziel-Average,

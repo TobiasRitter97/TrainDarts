@@ -1256,6 +1256,7 @@ export const STATIC_GAMES = [
     "playerRange": [1, 4],
     "implemented": true,
     "durationModes": ["full"],
+    "supportsSaving": true,
     "settingsSchema": [
       {
         "key": "checkoutMode",
@@ -1268,6 +1269,15 @@ export const STATIC_GAMES = [
         ],
         "default": "double_out",
         "hint": "Only numbers that can be checked out with 3 darts are played (no bogey numbers). Every visit starts at the current number; the round stays until someone checks it."
+      },
+      {
+        "key": "startValue",
+        "label": "Start at",
+        "type": "number",
+        "default": 2,
+        "min": 2,
+        "max": 180,
+        "hint": "Normally 2. Pick a higher number to carry on after a lost game - the game starts at the next possible checkout."
       }
     ]
   }
